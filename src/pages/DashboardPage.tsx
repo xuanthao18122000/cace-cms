@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ChartColumn, FolderTree, LibraryBig, ShieldCheck, Sparkles, UserCheck, UserLock, UserPlus, UserRound, Users, Zap } from 'lucide-react'
+import { ChartColumn, FolderTree, LibraryBig, Radio, ShieldCheck, UserCheck, UserLock, UserPlus, UserRound, Users, Zap } from 'lucide-react'
 import { statsApi } from '@/api'
 import {
   ActionRow,
   Avatar,
+  Badge,
   Button,
   Card,
   CardLink,
@@ -40,6 +41,7 @@ export function DashboardPage() {
 function AdminDashboard() {
   const navigate = useNavigate()
   const stats = useQuery({ queryKey: queryKeys.stats, queryFn: statsApi.get })
+  const online = useQuery({ queryKey: ['admin', 'presence', 'count'], queryFn: statsApi.online, refetchInterval: 60_000 })
 
   if (stats.isError) {
     return (
@@ -68,7 +70,14 @@ function AdminDashboard() {
         />
         <StatCard label="Đã khoá" value={s && formatNumber(s.lockedUsers)} sub={s && `${pct(s.lockedUsers)}% tổng số`} icon={UserLock} tone="red" loading={loading} />
         <StatCard label="Mới trong 7 ngày" value={s && formatNumber(s.newUsersLast7Days)} sub="Tài khoản đăng ký" icon={UserPlus} tone="blue" loading={loading} />
-        <StatCard label="Vai trò" value={s && formatNumber(s.totalRoles)} sub="Gồm vai hệ thống" icon={ShieldCheck} tone="purple" loading={loading} />
+        <StatCard
+          label="Đang online"
+          value={online.data && formatNumber(online.data.online)}
+          sub="Người học mở web trong 2 phút qua"
+          icon={Radio}
+          tone="purple"
+          loading={online.isPending}
+        />
       </div>
 
       <div className="grid g21 top">
@@ -126,9 +135,9 @@ function StaffWelcome() {
         <div className="welcome">
           <Avatar name={user.fullName} src={user.avatarUrl} size="lg" />
           <div className="min-w-0">
-            <div className="welcome-eyebrow">
-              <Sparkles className="i" aria-hidden="true" /> {user.role.name}
-            </div>
+            <Badge tone="brand" noDot>
+              {user.role.name}
+            </Badge>
             <h2>Chào mừng bạn đến với CACE CMS</h2>
             {content ? (
               <>

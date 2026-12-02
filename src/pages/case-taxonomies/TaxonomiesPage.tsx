@@ -34,6 +34,8 @@ export function TaxonomiesPage() {
   const raw = params.get('type')
   const type: TaxonomyType = isType(raw) ? raw : 'field'
   const label = TAXONOMY_LABEL[type]
+  // Lĩnh vực cố định 5 mục theo CACE AI: không thêm / xoá / tắt, chỉ đổi tên
+  const fixed = type === 'field'
 
   // Tải cả ba loại để hiện số lượng trên tab (cũng là cache cho bộ lọc case)
   const lists = { field: useTaxonomiesQuery('field'), industry: useTaxonomiesQuery('industry'), level: useTaxonomiesQuery('level') }
@@ -87,6 +89,7 @@ export function TaxonomiesPage() {
         </span>
       ),
     },
+    ...(fixed ? [{ key: 'code', header: 'Mã AI', render: (t: Taxonomy) => <span className="code-tag">{t.code ?? '-'}</span> } satisfies Column<Taxonomy>] : []),
     { key: 'slug', header: 'Đường dẫn', hideOnMobile: true, render: (t) => <span className="code-tag">{t.slug}</span> },
     {
       key: 'desc',
@@ -105,7 +108,7 @@ export function TaxonomiesPage() {
           <Switch
             checked={t.isActive}
             onChange={() => toggle.mutate(t)}
-            disabled={toggle.isPending && toggle.variables?.id === t.id}
+            disabled={(fixed && t.isActive) || (toggle.isPending && toggle.variables?.id === t.id)}
             aria-label={t.isActive ? `Ẩn ${t.name}` : `Bật ${t.name}`}
           />
         </RowActions>
@@ -123,7 +126,11 @@ export function TaxonomiesPage() {
       className: 'actions',
       skeleton: 'none',
       render: (t) => {
-        const blocker = t.caseCount > 0 ? `Còn ${formatNumber(t.caseCount)} case dùng mục này` : null
+        const blocker = fixed
+          ? 'Lĩnh vực cố định theo CACE AI, không xoá được'
+          : t.caseCount > 0
+            ? `Còn ${formatNumber(t.caseCount)} case dùng mục này`
+            : null
         return (
           <RowActions>
             <IconButton icon={Pencil} label={`Sửa ${t.name}`} onClick={() => setEditing(t)} />
@@ -143,11 +150,13 @@ export function TaxonomiesPage() {
       <PageHeader
         crumbs={[{ label: 'Nội dung' }]}
         title="Danh mục case"
-        subtitle="Lĩnh vực, ngành và level dùng để phân loại và lọc case"
+        subtitle={fixed ? 'Lĩnh vực cố định 5 mục theo CACE AI (AI chấm theo mã lĩnh vực): chỉ đổi tên, mô tả và thứ tự' : 'Lĩnh vực, ngành và level dùng để phân loại và lọc case'}
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>
-            Thêm {label.toLowerCase()}
-          </Button>
+          !fixed && (
+            <Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>
+              Thêm {label.toLowerCase()}
+            </Button>
+          )
         }
       />
 
@@ -167,9 +176,11 @@ export function TaxonomiesPage() {
             icon={FolderTree}
             title={`Chưa có ${label.toLowerCase()}`}
             actions={
-              <Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>
-                Thêm {label.toLowerCase()}
-              </Button>
+              !fixed && (
+                <Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>
+                  Thêm {label.toLowerCase()}
+                </Button>
+              )
             }
           />
         ) : (

@@ -1,12 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import clsx from 'clsx'
 import { Icon, type IconType } from './Icon'
+import { useTooltip } from './useTooltip'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'danger-ghost'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
-  size?: 'md' | 'sm'
+  size?: 'sm' | 'md' | 'lg'
   icon?: IconType
   /** Icon bên phải chữ, vd mũi tên dropdown */
   iconRight?: ReactNode
@@ -30,7 +31,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={clsx('btn', `btn-${variant}`, size === 'sm' && 'btn-sm', block && 'btn-block', className)}
+      className={clsx('btn', `btn-${variant}`, size !== 'md' && `btn-${size}`, block && 'btn-block', className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -49,19 +50,25 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   danger?: boolean
   /** Không viền, không nền */
   plain?: boolean
+  size?: 'sm' | 'md'
 }
 
-export function IconButton({ icon, label, danger, plain, className, type = 'button', ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, danger, plain, size = 'md', className, type = 'button', ...rest }: IconButtonProps) {
+  // Menu đang mở thì không cần tooltip che lên
+  const tip = useTooltip(rest['aria-expanded'] === true ? null : label)
   return (
-    <button
-      type={type}
-      className={clsx('icon-btn', danger && 'danger', plain && 'plain', className)}
-      aria-label={label}
-      title={label}
-      {...rest}
-    >
-      <Icon icon={icon} />
-    </button>
+    <>
+      <button
+        type={type}
+        className={clsx('icon-btn', danger && 'danger', plain && 'plain', size === 'sm' && 'sm', className)}
+        aria-label={label}
+        {...tip.props}
+        {...rest}
+      >
+        <Icon icon={icon} />
+      </button>
+      {tip.node}
+    </>
   )
 }
 

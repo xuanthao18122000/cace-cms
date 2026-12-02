@@ -1,7 +1,14 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/api'
 
-export const queryClient = new QueryClient({
+/** Tiền tố cache của mọi truy vấn lịch sử chỉnh sửa */
+const AUDIT_LOGS_KEY = ['admin', 'audit-logs'] as const
+
+export const queryClient: QueryClient = new QueryClient({
+  // Mọi thao tác ghi thành công đều có thể sinh dòng lịch sử mới: làm mới lịch sử ở một chỗ duy nhất
+  mutationCache: new MutationCache({
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: AUDIT_LOGS_KEY }),
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -39,12 +46,35 @@ export const queryKeys = {
   approvers: (search: string) => ['admin', 'approval-flows', 'approvers', search] as const,
   approvalProgress: (type: string, id: string) => ['admin', 'approval-requests', type, id] as const,
   skills: ['admin', 'skills'] as const,
+  homeSections: ['admin', 'home', 'sections'] as const,
+  homeMentors: ['admin', 'home', 'mentors'] as const,
+  homeReviews: ['admin', 'home', 'reviews'] as const,
   skillGrowth: ['admin', 'skills', 'growth'] as const,
   roadmaps: ['admin', 'skills', 'roadmaps'] as const,
   skillOverview: (q: object) => ['admin', 'skills', 'users', q] as const,
   userSkills: (userId: string) => ['admin', 'skills', 'users', 'detail', userId] as const,
   caseSkills: (caseId: string) => ['admin', 'skills', 'cases', caseId] as const,
   xpRules: ['admin', 'leaderboard', 'rules'] as const,
+  teamMatch: ['admin', 'team-match', 'settings'] as const,
+  plans: ['admin', 'plans'] as const,
+  planPermissions: ['admin', 'plans', 'permissions'] as const,
+  orders: ['admin', 'orders'] as const,
+  order: (id: string) => ['admin', 'orders', 'detail', id] as const,
+  orderList: (q: object) => ['admin', 'orders', 'list', q] as const,
+  billingSettings: ['admin', 'billing-settings'] as const,
+  sepaySettings: ['admin', 'sepay-settings'] as const,
+  bankTransactions: ['admin', 'bank-transactions'] as const,
+  bankTransaction: (id: string) => ['admin', 'bank-transactions', 'detail', id] as const,
+  bankTransactionList: (q: object) => ['admin', 'bank-transactions', 'list', q] as const,
+  auditLogs: AUDIT_LOGS_KEY,
+  auditLogList: (q: object) => [...AUDIT_LOGS_KEY, 'list', q] as const,
+  auditActors: [...AUDIT_LOGS_KEY, 'actors'] as const,
+  entityHistory: (type: string, id: string) => [...AUDIT_LOGS_KEY, 'entity', type, id] as const,
   learnerProfiles: ['admin', 'learner-profiles'] as const,
   learnerProfileList: (q: object) => ['admin', 'learner-profiles', 'list', q] as const,
+  ai: ['admin', 'ai'] as const,
+  aiStatus: ['admin', 'ai', 'status'] as const,
+  aiRubrics: ['admin', 'ai', 'rubrics'] as const,
+  aiRubric: (field: string) => ['admin', 'ai', 'rubrics', field] as const,
+  aiReviews: ['admin', 'ai', 'reviews'] as const,
 }

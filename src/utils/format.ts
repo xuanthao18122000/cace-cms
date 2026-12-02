@@ -48,3 +48,6 @@ export function initials(name: string) {
   if (parts.length === 1) return chars(parts[0]).slice(0, 2).join('').toUpperCase()
   return ((chars(parts[parts.length - 2])[0] ?? '') + (chars(parts[parts.length - 1])[0] ?? '')).toUpperCase()
 }
+
+/** Tiền VNĐ: 99.000 ₫ */
+export const formatVnd = (n: number) => `${numberFormat.format(n)} ₫`

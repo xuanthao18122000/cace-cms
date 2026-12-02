@@ -77,7 +77,7 @@ export function ResetPasswordPage() {
         <Field label="Nhập lại mật khẩu" htmlFor="confirmPassword" error={errors.confirmPassword?.message}>
           <PasswordInput id="confirmPassword" autoComplete="new-password" invalid={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
         </Field>
-        <Button variant="primary" type="submit" block icon={KeyRound} loading={mutation.isPending} className="auth-submit">
+        <Button variant="primary" type="submit" block size="lg" icon={KeyRound} loading={mutation.isPending} className="auth-submit">
           Đặt lại mật khẩu
         </Button>
       </form>

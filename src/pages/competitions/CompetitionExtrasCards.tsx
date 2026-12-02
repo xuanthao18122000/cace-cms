@@ -1,7 +1,7 @@
-import { Controller, useFieldArray, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { Controller, useFieldArray, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
 import { Flag, Gift, Plus, Tags, Trash2, UserRoundCog } from 'lucide-react'
 import { Button, Card, DateTimePicker, Field, FormRow, IconButton, Input, Select, Textarea } from '@/components/ui'
-import { emptyRound, type CompetitionFormValues } from './competitionForm'
+import { emptyRound, OTHER_MAX, type CompetitionFormValues } from './competitionForm'
 import {
   AUDIENCE_OPTIONS,
   CONTACT_ROLES,
@@ -26,6 +26,7 @@ const ROLE_OPTIONS = CONTACT_ROLES.map((r) => ({ value: r, label: r }))
 /** Các khối mới ở trang sửa cuộc thi: phân loại (bộ lọc web), vòng thi, giải thưởng, liên hệ BTC */
 export function CompetitionExtrasCards({ control, register, errors, prizeTotal }: Props) {
   const rounds = useFieldArray({ control, name: 'rounds' })
+  const [audience, scale] = useWatch({ control, name: ['audience', 'scale'] })
 
   return (
     <>
@@ -46,8 +47,19 @@ export function CompetitionExtrasCards({ control, register, errors, prizeTotal }
             />
           </Field>
         </FormRow>
+        {audience === 'other' && (
+          <Field label="Đối tượng khác" htmlFor="m-audience-other" required error={errors.audienceOther?.message}>
+            <Input
+              id="m-audience-other"
+              maxLength={OTHER_MAX}
+              placeholder="Vd: Học sinh Trường THPT chuyên Lê Hồng Phong"
+              invalid={Boolean(errors.audienceOther)}
+              {...register('audienceOther')}
+            />
+          </Field>
+        )}
         <FormRow>
-          <Field label="Hình thức tham gia" htmlFor="m-participation" error={errors.participation?.message} hint="Nhóm / cả hai: web hiện nút Tìm đồng đội">
+          <Field label="Hình thức tham gia" htmlFor="m-participation" error={errors.participation?.message} hint="Nhóm / cả hai: web hiện nút Ghép teammate">
             <Controller
               control={control}
               name="participation"
@@ -62,6 +74,17 @@ export function CompetitionExtrasCards({ control, register, errors, prizeTotal }
             />
           </Field>
         </FormRow>
+        {scale === 'other' && (
+          <Field label="Quy mô khác" htmlFor="m-scale-other" required error={errors.scaleOther?.message}>
+            <Input
+              id="m-scale-other"
+              maxLength={OTHER_MAX}
+              placeholder="Vd: TP.HCM, Hà Nội, Đà Nẵng"
+              invalid={Boolean(errors.scaleOther)}
+              {...register('scaleOther')}
+            />
+          </Field>
+        )}
       </Card>
 
       <Card

@@ -68,8 +68,8 @@ export function GradePanel({ s, criteria }: Props) {
     },
     onError: (err) => {
       setConfirm(null)
-      if (err instanceof ApiError && err.code === 'CACE_SUBMISSION_LOCKED') {
-        // Tải lại để cập nhật canGrade / hạn rút bài
+      if (err instanceof ApiError && (err.code === 'CACE_SUBMISSION_LOCKED' || err.code === 'CACE_AI_GRADING_ACTIVE')) {
+        // Tải lại để cập nhật canGrade / hạn rút bài / khối chấm AI
         queryClient.invalidateQueries({ queryKey: queryKeys.submission(s.id) })
         return toast.error(errorMessage(err))
       }
@@ -97,7 +97,7 @@ export function GradePanel({ s, criteria }: Props) {
 
   const headerActions = (
     <>
-      {/* TODO(AI chấm bài): hiển thị gợi ý điểm AI để mentor duyệt */}
+      {/* Kết quả AI chi tiết nằm ở khối Chấm bài AI phía trên */}
       {grade?.source === 'ai' && (
         <Badge tone="purple" icon={Bot}>
           AI chấm

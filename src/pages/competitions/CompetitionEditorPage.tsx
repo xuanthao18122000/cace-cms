@@ -7,6 +7,7 @@ import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpenText, CalendarClock, Check, ExternalLink, FileText, Image as ImageIcon, SearchX, Send, Trash2, UsersRound } from 'lucide-react'
 import { ApiError, competitionApi, errorMessage } from '@/api'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Button,
   Card,
@@ -283,10 +284,15 @@ function CompetitionForm({ item }: { item: AdminCompetition | null }) {
         }
         subtitle={isNew ? 'Nhập thông tin, thời gian đăng ký và thể thức cuộc thi' : item.organizer}
         actions={
-          item?.registerUrl && (
-            <Button icon={ExternalLink} onClick={() => window.open(item.registerUrl ?? '', '_blank', 'noopener,noreferrer')}>
-              Mở link đăng ký
-            </Button>
+          item && (
+            <>
+              <HistoryButton entityType="competition" entityId={item.id} label={item.name} />
+              {item.registerUrl && (
+                <Button icon={ExternalLink} onClick={() => window.open(item.registerUrl ?? '', '_blank', 'noopener,noreferrer')}>
+                  Mở link đăng ký
+                </Button>
+              )}
+            </>
           )
         }
       />
@@ -594,7 +600,7 @@ function CompetitionForm({ item }: { item: AdminCompetition | null }) {
             <Controller
               control={control}
               name="coverUrl"
-              render={({ field }) => <CoverUpload value={field.value} onChange={(url) => field.onChange(url)} disabled={busy} />}
+              render={({ field }) => <CoverUpload square value={field.value} onChange={(url) => field.onChange(url)} disabled={busy} />}
             />
             {errors.coverUrl && <div className="field-error">{errors.coverUrl.message}</div>}
           </Card>

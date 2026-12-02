@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { errorMessage, skillApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import { Drawer, Field, FormCard, FormRow, Input, Select, Switch, Textarea } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
 import { applyServerErrors } from '@/lib/forms'
@@ -74,7 +75,7 @@ function SkillForm({ skill, nextSortOrder, onClose, onSaved }: Props) {
       code: skill?.code ?? '',
       description: skill?.description ?? '',
       icon: skill?.icon ?? 'sparkles',
-      color: skill?.color ?? '#0038E6',
+      color: skill?.color ?? '#215BEE',
       sortOrder: String(skill?.sortOrder ?? nextSortOrder),
       isActive: skill?.isActive ?? true,
     },
@@ -108,6 +109,7 @@ function SkillForm({ skill, nextSortOrder, onClose, onSaved }: Props) {
         mutation.mutate(v)
       })}
       submitLabel={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+      footerLeft={isEdit && <HistoryButton entityType="skill" entityId={skill.id} label={skill.name} />}
       busy={mutation.isPending}
     >
       <FormCard title="Thông tin kỹ năng">
@@ -152,7 +154,7 @@ function SkillForm({ skill, nextSortOrder, onClose, onSaved }: Props) {
               <input
                 type="color"
                 aria-label="Chọn màu"
-                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#0038E6'}
+                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#215BEE'}
                 onChange={(e) => setValue('color', e.target.value, { shouldDirty: true, shouldValidate: true })}
               />
               <Input id="s-color" className="mono" invalid={Boolean(errors.color)} {...register('color')} />

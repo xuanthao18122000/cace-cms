@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, Inbox, LifeBuoy, RotateCcw, SearchX } from 'lucide-react'
 import { errorMessage, supportReportApi, type SupportReport, type SupportReportQuery, type SupportReportStatus, type SupportReportType } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Badge,
   Button,
@@ -23,30 +24,9 @@ import {
 import { useToast } from '@/contexts/toast'
 import { useDebounce } from '@/hooks/useDebounce'
 import { formatDateTime, formatNumber, formatRelative } from '@/utils/format'
+import { AREA_LABEL, CATEGORY_LABEL, TYPE_LABEL } from './supportLabels'
 
 const QUERY_KEY = ['admin', 'support-reports'] as const
-
-/** Nhãn khớp lựa chọn trên web (cace-web profile-hub/lib/labels.ts) */
-const CATEGORY_LABEL: Record<string, string> = {
-  bug: 'Lỗi chức năng',
-  ui: 'Lỗi hiển thị / giao diện',
-  performance: 'Chậm / không tải được',
-  account: 'Tài khoản & đăng nhập',
-  content: 'Nội dung',
-  payment: 'Thanh toán / Premium',
-  new_feature: 'Tính năng mới',
-  improve: 'Cải thiện tính năng',
-  other: 'Khác',
-}
-const AREA_LABEL: Record<string, string> = {
-  home: 'Trang chủ',
-  practice: 'Rèn luyện',
-  competition: 'Cuộc thi',
-  teammate: 'Ghép Teammate',
-  profile: 'Hồ sơ',
-  other: 'Khác',
-}
-const TYPE_LABEL: Record<SupportReportType, string> = { report: 'Báo cáo vấn đề', feedback: 'Góp ý tính năng' }
 
 const TABS: { status: SupportReportStatus | ''; label: string }[] = [
   { status: 'new', label: 'Chưa xử lý' },
@@ -211,6 +191,7 @@ function ReportDrawer({ item, onClose, onChanged }: { item: SupportReport; onClo
       subtitle={done ? <Badge tone="green">Đã xử lý</Badge> : <Badge tone="yellow">Chưa xử lý</Badge>}
       onClose={onClose}
       size="lg"
+      footerLeft={<HistoryButton entityType="support_report" entityId={item.id} label={TYPE_LABEL[item.type]} />}
       footer={
         done ? (
           <Button icon={RotateCcw} loading={setStatus.isPending} onClick={() => setStatus.mutate('new')}>

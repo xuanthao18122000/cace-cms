@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
 import {
   addDays,
@@ -16,6 +16,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useDismiss } from '@/hooks/useDismiss'
 import { Icon } from './Icon'
 import { Select, type SelectOption } from './Select'
+import { usePanelPlacement } from './usePanelPlacement'
 
 /** Giá trị giống ô datetime-local: "yyyy-MM-ddTHH:mm" (giờ máy) hoặc "" */
 const VALUE_FORMAT = "yyyy-MM-dd'T'HH:mm"
@@ -61,6 +62,10 @@ export function DateTimePicker({
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState(() => startOfMonth(selected ?? new Date()))
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  // Ngày nhận Tab / phím mũi tên trong lịch
+  const [cursor, setCursor] = useState<Date | null>(null)
 
   const close = () => {
     if (!open) return
@@ -68,10 +73,22 @@ export function DateTimePicker({
     onBlur?.()
   }
   useDismiss(rootRef, open, close)
+  usePanelPlacement(open, rootRef, panelRef)
+
+  const closeAndReturn = () => {
+    close()
+    triggerRef.current?.focus()
+  }
+
+  useEffect(() => {
+    if (open && cursor) panelRef.current?.querySelector<HTMLElement>(`[data-day="${format(cursor, 'yyyy-MM-dd')}"]`)?.focus()
+  }, [open, cursor])
 
   const openPanel = () => {
     if (disabled) return
-    setMonth(startOfMonth(selected ?? new Date()))
+    const start = selected ?? new Date()
+    setMonth(startOfMonth(start))
+    setCursor(start)
     setOpen(true)
   }
 
@@ -97,13 +114,26 @@ export function DateTimePicker({
     if (e.key === 'Escape' && open) {
       // Chỉ đóng lịch, không để Esc đóng luôn Drawer / Dialog bên ngoài
       e.stopPropagation()
-      close()
+      closeAndReturn()
     }
   }
+
+  const onGridKeyDown = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+    const base = cursor ?? selected ?? today
+    const next = step ? addDays(base, step) : e.key === 'PageUp' ? addMonths(base, -1) : e.key === 'PageDown' ? addMonths(base, 1) : null
+    if (!next) return
+    e.preventDefault()
+    setMonth(startOfMonth(next))
+    setCursor(next)
+  }
+  // Tháng đang xem không chứa con trỏ (vừa bấm mũi tên đổi tháng): Tab vào ngày đầu tháng
+  const tabDay = cursor && days.some((d) => isSameDay(d, cursor)) ? cursor : month
 
   return (
     <div ref={rootRef} className={clsx('select', 'dtp', open && 'open')} onKeyDown={onKeyDown}>
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         className={clsx('select-trigger', 'input', invalid && 'invalid')}
@@ -127,7 +157,7 @@ export function DateTimePicker({
       </button>
 
       {open && (
-        <div className="select-panel dtp-panel" role="dialog" aria-label="Chọn ngày giờ">
+        <div ref={panelRef} className="select-panel dtp-panel" role="dialog" aria-label="Chọn ngày giờ">
           <div className="dtp-head">
             <button type="button" className="icon-btn plain" aria-label="Tháng trước" onClick={() => setMonth((m) => addMonths(m, -1))}>
               <Icon icon={ChevronLeft} />
@@ -138,9 +168,9 @@ export function DateTimePicker({
             </button>
           </div>
 
-          <div className="dtp-grid" role="grid">
+          <div className="dtp-grid" role="group" aria-label={format(month, "'Tháng' M, yyyy", { locale: vi })} onKeyDown={onGridKeyDown}>
             {WEEKDAYS.map((w) => (
-              <span key={w} className="dtp-weekday" role="columnheader">
+              <span key={w} className="dtp-weekday" aria-hidden="true">
                 {w}
               </span>
             ))}
@@ -150,11 +180,16 @@ export function DateTimePicker({
                 <button
                   key={d.toISOString()}
                   type="button"
-                  role="gridcell"
-                  aria-selected={Boolean(isSel)}
+                  data-day={format(d, 'yyyy-MM-dd')}
+                  tabIndex={isSameDay(d, tabDay) ? 0 : -1}
+                  aria-pressed={Boolean(isSel)}
+                  aria-current={isSameDay(d, today) ? 'date' : undefined}
                   aria-label={format(d, 'EEEE, dd/MM/yyyy', { locale: vi })}
                   className={clsx('dtp-day', !isSameMonth(d, month) && 'outside', isSameDay(d, today) && 'today', isSel && 'selected')}
-                  onClick={() => emit(d, hour, minute)}
+                  onClick={() => {
+                    setCursor(d)
+                    emit(d, hour, minute)
+                  }}
                 >
                   {d.getDate()}
                 </button>
@@ -190,7 +225,7 @@ export function DateTimePicker({
                 className="link-btn danger"
                 onClick={() => {
                   onChange('')
-                  close()
+                  closeAndReturn()
                 }}
               >
                 Xoá
@@ -209,7 +244,7 @@ export function DateTimePicker({
               >
                 Hôm nay
               </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={close}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={closeAndReturn}>
                 Xong
               </button>
             </div>

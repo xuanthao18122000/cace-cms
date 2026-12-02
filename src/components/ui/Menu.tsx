@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
+import { Check } from 'lucide-react'
 import { Icon, type IconType } from './Icon'
 
 interface DropdownMenuProps {
@@ -64,12 +65,44 @@ export function DropdownMenu({ trigger, children, label, align = 'end' }: Dropdo
     }
   }, [open])
 
+  const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])]
+
+  // Mở menu: focus mục đầu (hoặc mục đang chọn) để dùng được phím mũi tên
+  useEffect(() => {
+    if (!open) return
+    const list = items()
+    const target = list.find((el) => el.getAttribute('aria-checked') === 'true') ?? list[0]
+    target?.focus({ preventScroll: true })
+  }, [open])
+
+  const close = () => {
+    // Focus còn trong menu thì trả về nút mở
+    if (menuRef.current?.contains(document.activeElement)) anchorRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    setOpen(false)
+  }
+
+  const onMenuKeyDown = (e: ReactKeyboardEvent) => {
+    const list = items()
+    const i = list.indexOf(document.activeElement as HTMLElement)
+    if (e.key === 'Escape') {
+      // Chỉ đóng menu, không để Esc nổi lên đóng luôn Drawer / Dialog bên ngoài
+      e.stopPropagation()
+      close()
+    } else if (e.key === 'Tab') {
+      close()
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length
+      list[next]?.focus()
+    }
+  }
+
   return (
     <div className="menu-anchor" ref={anchorRef} onClick={(e) => e.stopPropagation()}>
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open &&
         createPortal(
-          <div ref={menuRef} className="menu" role="menu" aria-label={label} onClick={() => setOpen(false)}>
+          <div ref={menuRef} className="menu" role="menu" aria-label={label} onClick={close} onKeyDown={onMenuKeyDown}>
             {children}
           </div>,
           document.body,
@@ -99,14 +132,18 @@ interface MenuItemProps {
   danger?: boolean
   /** Lý do bị khoá, hiện dưới nhãn */
   hint?: string
+  /** Mục thuộc nhóm chọn một, vd chế độ sáng / tối */
+  checked?: boolean
 }
 
-export function MenuItem({ icon, children, onSelect, disabled, danger, hint }: MenuItemProps) {
+export function MenuItem({ icon, children, onSelect, disabled, danger, hint, checked }: MenuItemProps) {
   return (
     <button
       type="button"
-      className={clsx('menu-item', danger && 'danger', hint && 'with-hint')}
-      role="menuitem"
+      className={clsx('menu-item', danger && 'danger', hint && 'with-hint', checked && 'checked')}
+      role={checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={checked}
+      tabIndex={-1}
       onClick={(e) => {
         if (disabled) {
           e.stopPropagation()
@@ -122,6 +159,7 @@ export function MenuItem({ icon, children, onSelect, disabled, danger, hint }: M
         {children}
         {disabled && hint && <small>{hint}</small>}
       </span>
+      {checked && <Icon icon={Check} />}
     </button>
   )
 }

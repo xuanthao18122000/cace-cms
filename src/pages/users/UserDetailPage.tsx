@@ -1,7 +1,9 @@
+import { OnlineStatus } from '@/components/OnlineStatus'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Activity, ArrowLeft, Radar, IdCard, KeyRound, Lock, LockOpen, Pencil, Trash2, UserX } from 'lucide-react'
 import { ApiError, userApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Avatar,
   Button,
@@ -92,6 +94,7 @@ export function UserDetailPage() {
         actions={
           <>
             {back}
+            <HistoryButton entityType="user" entityId={u.id} label={u.fullName} />
             <Button icon={Pencil} variant="primary" onClick={() => actions.openEdit(u)}>
               Sửa
             </Button>
@@ -154,6 +157,7 @@ export function UserDetailPage() {
             <KeyValueGrid
               columns={2}
               items={[
+                { label: 'Hoạt động trên web', value: <OnlineStatus online={u.online} lastSeenAt={u.lastSeenAt} /> },
                 {
                   label: 'Đăng nhập gần nhất',
                   value: u.lastLoginAt ? `${formatDateTime(u.lastLoginAt)} · ${formatRelative(u.lastLoginAt)}` : 'Chưa đăng nhập',

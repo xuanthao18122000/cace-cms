@@ -1,0 +1,345 @@
+/* ============ CACE AI chấm bài ============ */
+
+/* Tổng điểm AI */
+.ai-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ai-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--kv-bg);
+}
+
+.ai-totals strong {
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.ai-total-label,
+.ai-crit-label {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+/* Kết quả từng tiêu chí */
+.ai-crit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-crit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--card-2);
+}
+
+.ai-crit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-crit-score {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.ai-crit-score b {
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.ai-raw {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: var(--fs-xs);
+}
+
+.ai-crit-row p,
+.ai-feedback p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ai-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-quotes li {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--line);
+  color: var(--text);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.ai-quotes svg.i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.ai-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ai-feedback ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+/* Danh sách lý do / thẻ nhỏ */
+.ai-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-note {
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--kv-bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Trang kết nối */
+.ai-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-copy .mono {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--kv-bg);
+  overflow-wrap: anywhere;
+}
+
+.ai-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* Trình soạn rubric */
+.rubric-crit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rubric-crit-head .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rubric-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.rubric-band {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.rubric-band + .rubric-band {
+  margin-top: 6px;
+}
+
+.rubric-band .criterion-no {
+  margin-top: 6px;
+}
+
+.rubric-lang {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.rubric-steps .rubric-step {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.rubric-steps .rubric-step + .rubric-step {
+  margin-top: 6px;
+}
+
+.rubric-steps .rubric-step .input {
+  flex: 1;
+}
+
+.rubric-section-title {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.rubric-view-table td {
+  vertical-align: top;
+}
+
+/* Hàng chờ duyệt */
+.review-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-score-row .segmented {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .rubric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-totals > div {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+}
+
+.ai-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .ai-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ai-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Danh sách nhãn / giá trị đứng đầu card (không kẻ trên) */
+.meta-list.ai-meta {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.meta-list.ai-meta dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ai-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .ai-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mt8 {
+  margin-top: 8px;
+}
+
+.rubric-crit-head .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.rubric-crit-head .link-btn svg.i {
+  flex: none;
+  transition: transform 0.15s;
+}
+
+.rubric-crit-head .link-btn svg.i.rot180 {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubric-crit-head .link-btn svg.i {
+    transition: none;
+  }
+}
+
+.segmented.invalid {
+  outline: 1px solid var(--red);
+  outline-offset: 1px;
+}
+
+/* Ô điểm 1–5: nút đủ rộng cho số, không bị cắt "…" */
+.review-score-row .segmented {
+  margin-bottom: 0;
+}
+
+.review-score-row .segmented button {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  text-overflow: clip;
+}

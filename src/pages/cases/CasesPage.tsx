@@ -22,17 +22,19 @@ import {
 import { useDebounce } from '@/hooks/useDebounce'
 import { useTaxonomiesQuery } from '@/hooks/queries'
 import { queryKeys } from '@/lib/queryClient'
-import type { AdminCaseItem, CaseListQuery, CaseMode, CaseStatus, Difficulty, Taxonomy } from '@/types'
+import type { AdminCaseItem, CaseListQuery, CaseStatus, Difficulty, Taxonomy } from '@/types'
 import { formatDate, formatDateTime, formatNumber } from '@/utils/format'
 import { CaseCell, CaseStatusBadge, DifficultyBadge, FeaturedStar } from './caseBits'
-import { CASE_MODE_LABEL, DIFFICULTY_OPTIONS, STATUS_OPTIONS } from './caseLabels'
+import { DIFFICULTY_OPTIONS, STATUS_OPTIONS } from './caseLabels'
+import { CASE_KIND, type CaseKind } from './caseKind'
 import { CaseRowMenu } from './CaseRowMenu'
 import { useCaseActions } from './useCaseActions'
 
 const toOptions = (list: Taxonomy[] | undefined) =>
   (list ?? []).map((t) => ({ value: t.id, label: t.name, description: t.isActive ? undefined : 'Đang ẩn' }))
 
-export function CasesPage() {
+export function CasesPage({ kind }: { kind: CaseKind }) {
+  const K = CASE_KIND[kind]
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<CaseStatus | ''>('')
@@ -48,7 +50,7 @@ export function CasesPage() {
   const page = pageState.key === filterKey ? pageState.page : 1
   const setPage = (p: number) => setPageState({ key: filterKey, page: p })
 
-  const query: CaseListQuery = { page, pageSize, search: debouncedSearch, status, fieldId, levelId, difficulty }
+  const query: CaseListQuery = { page, pageSize, search: debouncedSearch, status, fieldId, levelId, difficulty, mode: kind }
   const cases = useQuery({
     queryKey: queryKeys.caseList(query),
     queryFn: ({ signal }) => caseApi.list(query, signal),
@@ -86,10 +88,9 @@ export function CasesPage() {
                 {c.level.name}
               </Badge>
             )}
-            <ModeBadge mode={c.mode} />
           </span>
         ) : (
-          <ModeBadge mode={c.mode} />
+          <span className="mo">-</span>
         ),
     },
     {
@@ -128,7 +129,7 @@ export function CasesPage() {
       skeleton: 'none',
       render: (c) => (
         <RowActions>
-          <CaseRowMenu item={c} actions={actions} />
+          <CaseRowMenu item={c} actions={actions} kind={kind} />
         </RowActions>
       ),
     },
@@ -143,14 +144,14 @@ export function CasesPage() {
   }
 
   const addButton = (
-    <Button variant="primary" icon={Plus} onClick={() => navigate('/cases/new')}>
-      Thêm case
+    <Button variant="primary" icon={Plus} onClick={() => navigate(`${K.path}/new`)}>
+      {K.add}
     </Button>
   )
 
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Nội dung' }]} title="Rèn luyện" subtitle="Ngân hàng đề luyện tập hiển thị ở mục Rèn luyện trên web" actions={addButton} />
+      <PageHeader crumbs={[{ label: 'Nội dung' }]} title={K.title} subtitle={K.subtitle} actions={addButton} />
 
       <Card>
         <FilterBar>
@@ -181,7 +182,7 @@ export function CasesPage() {
               actions={<Button onClick={resetFilters}>Xoá bộ lọc</Button>}
             />
           ) : (
-            <EmptyHero icon={LibraryBig} title="Chưa có case" message="Soạn đề đầu tiên cho mục Rèn luyện." actions={addButton} />
+            <EmptyHero icon={LibraryBig} title="Chưa có case" message={K.empty} actions={addButton} />
           )
         ) : (
           <>
@@ -190,7 +191,7 @@ export function CasesPage() {
               rows={rows}
               rowKey={(c) => c.id}
               loading={cases.isFetching}
-              onRowClick={(c) => navigate(`/cases/${c.id}`)}
+              onRowClick={(c) => navigate(`${K.path}/${c.id}`)}
               isRowDimmed={(c) => c.status === 'hidden'}
             />
             {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />}
@@ -200,16 +201,5 @@ export function CasesPage() {
 
       {dialogs}
     </>
-  )
-}
-
-const MODE_TONE = { individual: 'gray', team: 'orange', both: 'brand' } as const
-
-/** Hình thức giải: cá nhân / nhóm / cả hai */
-function ModeBadge({ mode = 'individual' }: { mode?: CaseMode }) {
-  return (
-    <Badge tone={MODE_TONE[mode]} noDot title="Hình thức giải">
-      {CASE_MODE_LABEL[mode]}
-    </Badge>
   )
 }

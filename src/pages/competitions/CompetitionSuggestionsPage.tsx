@@ -8,17 +8,20 @@ import {
   type CompetitionSuggestionQuery,
   type CompetitionSuggestionStatus,
 } from '@/api/http/competitionSuggestions'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Badge,
   Button,
   Card,
   ConfirmDialog,
   DataTable,
+  Drawer,
   EmptyHero,
   EntityCell,
   ErrorState,
   FilterBar,
   IconButton,
+  KeyValueGrid,
   PageHeader,
   Pagination,
   ResultCount,
@@ -44,6 +47,7 @@ export function CompetitionSuggestionsPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<CompetitionSuggestionStatus | ''>('new')
   const [pageSize, setPageSize] = useState(20)
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<CompetitionSuggestion | null>(null)
   const debouncedSearch = useDebounce(search.trim(), 350)
 
@@ -61,6 +65,7 @@ export function CompetitionSuggestionsPage() {
 
   const rows = list.data?.items ?? []
   const total = list.data?.total ?? 0
+  const viewing = rows.find((r) => r.id === viewingId) ?? null
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
   if (list.data && !list.isPlaceholderData && page > lastPage) setPage(lastPage)
 
@@ -95,7 +100,7 @@ export function CompetitionSuggestionsPage() {
           title={r.name}
           subtitle={
             r.url ? (
-              <a href={r.url} target="_blank" rel="noopener noreferrer" className="team-post-email">
+              <a href={r.url} target="_blank" rel="noopener noreferrer" className="team-post-email" onClick={(e) => e.stopPropagation()}>
                 {r.url} <ExternalLink size={12} aria-hidden />
               </a>
             ) : (
@@ -111,12 +116,14 @@ export function CompetitionSuggestionsPage() {
       hideOnMobile: true,
       render: (r) => (
         <div>
-          <a href={`mailto:${r.email}`}>{r.email}</a>
+          <a href={`mailto:${r.email}`} onClick={(e) => e.stopPropagation()}>
+            {r.email}
+          </a>
           <div className="mo">{r.userName ? `Tài khoản: ${r.userName}` : 'Khách'}</div>
         </div>
       ),
     },
-    { key: 'note', header: 'Ghi chú', hideOnMobile: true, render: (r) => <span className="proposal-note">{r.note || '-'}</span> },
+    { key: 'note', header: 'Ghi chú', hideOnMobile: true, render: (r) => <span className="entity-sub">{r.note ? (r.note.length > 80 ? `${r.note.slice(0, 80)}…` : r.note) : '-'}</span> },
     {
       key: 'created',
       header: 'Ngày gửi',
@@ -192,12 +199,74 @@ export function CompetitionSuggestionsPage() {
           )
         ) : (
           <>
-            <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} loading={list.isFetching} />
+            <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} loading={list.isFetching} onRowClick={(r) => setViewingId(r.id)} />
             {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />}
           </>
         )}
       </Card>
 
+      {viewing && (
+        <Drawer
+          open
+          title={viewing.name}
+          subtitle={viewing.status === 'done' ? <Badge tone="green">Đã xử lý</Badge> : <Badge tone="brand">Mới</Badge>}
+          onClose={() => setViewingId(null)}
+          footerLeft={<HistoryButton entityType="competition_suggestion" entityId={viewing.id} label={viewing.name} />}
+          footer={
+            <>
+              <Button
+                variant="danger-outline"
+                icon={Trash2}
+                onClick={() => {
+                  setViewingId(null)
+                  setRemoving(viewing)
+                }}
+              >
+                Xoá
+              </Button>
+              {viewing.status === 'new' ? (
+                <Button
+                  variant="primary"
+                  icon={CircleCheck}
+                  loading={mark.isPending}
+                  onClick={() => mark.mutate({ item: viewing, next: 'done' }, { onSuccess: () => setViewingId(null) })}
+                >
+                  Đánh dấu đã xử lý
+                </Button>
+              ) : (
+                <Button icon={RotateCcw} loading={mark.isPending} onClick={() => mark.mutate({ item: viewing, next: 'new' }, { onSuccess: () => setViewingId(null) })}>
+                  Chuyển về Mới
+                </Button>
+              )}
+            </>
+          }
+        >
+          <KeyValueGrid
+            columns={2}
+            items={[
+              { label: 'Email', value: <a href={`mailto:${viewing.email}`}>{viewing.email}</a> },
+              { label: 'Người gửi', value: viewing.userName ? `Tài khoản: ${viewing.userName}` : 'Khách' },
+              {
+                label: 'Link',
+                value: viewing.url ? (
+                  <a href={viewing.url} target="_blank" rel="noopener noreferrer">
+                    {viewing.url}
+                  </a>
+                ) : (
+                  '-'
+                ),
+              },
+              { label: 'Gửi lúc', value: formatDateTime(viewing.createdAt) },
+            ]}
+          />
+          <div className="mt16">
+            <div className="form-card-title">Ghi chú</div>
+            <p className="proposal-note" style={{ whiteSpace: 'pre-wrap' }}>
+              {viewing.note || 'Không có ghi chú'}
+            </p>
+          </div>
+        </Drawer>
+      )}
       <ConfirmDialog
         open={removing !== null}
         title="Xoá gợi ý?"

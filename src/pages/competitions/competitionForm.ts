@@ -3,6 +3,8 @@ import type { AdminCompetition, CompetitionInput } from '@/types'
 import { isoToLocalInput, localInputToIso } from './competitionLabels'
 
 export const SUMMARY_MAX = 500
+/** Chữ tự nhập khi chọn "Khác" ở Đối tượng / Quy mô (khớp COMPETITION_OTHER_MAX của API) */
+export const OTHER_MAX = 120
 export const TEAM_MIN = 1
 export const TEAM_MAX = 20
 
@@ -65,10 +67,12 @@ export const competitionSchema = z
     status: z.enum(['draft', 'published', 'hidden', 'pending', 'rejected']),
     isFeatured: z.boolean(),
     eventStartDate: localDate,
-    audience: z.enum(['', 'university', 'highschool', 'all']),
+    audience: z.enum(['', 'university', 'highschool', 'all', 'other']),
+    audienceOther: optionalText(OTHER_MAX),
     format: z.enum(['', 'online', 'offline', 'hybrid']),
     participation: z.enum(['', 'individual', 'team', 'both']),
-    scale: z.enum(['', 'school', 'south', 'north', 'central', 'national']),
+    scale: z.enum(['', 'school', 'south', 'north', 'central', 'national', 'other']),
+    scaleOther: optionalText(OTHER_MAX),
     rounds: z.array(roundSchema).max(10, 'Tối đa 10 vòng thi'),
     prizeFirst: vnd,
     prizeSecond: vnd,
@@ -106,6 +110,8 @@ export const competitionSchema = z
     const start = time(v.eventStartDate)
     if (start !== null && event !== null && start > event)
       ctx.addIssue({ code: 'custom', path: ['eventStartDate'], message: 'Ngày bắt đầu phải trước ngày kết thúc' })
+    if (v.audience === 'other' && !v.audienceOther) ctx.addIssue({ code: 'custom', path: ['audienceOther'], message: 'Nhập đối tượng tham gia' })
+    if (v.scale === 'other' && !v.scaleOther) ctx.addIssue({ code: 'custom', path: ['scaleOther'], message: 'Nhập quy mô' })
     v.rounds.forEach((r, i) => {
       const a = time(r.startDate)
       const b = time(r.endDate)
@@ -146,9 +152,11 @@ export const COMPETITION_FIELDS = [
   'isFeatured',
   'eventStartDate',
   'audience',
+  'audienceOther',
   'format',
   'participation',
   'scale',
+  'scaleOther',
   'rounds',
   'fanpageUrl',
 ] as const
@@ -173,9 +181,11 @@ export const toCompetitionValues = (c: AdminCompetition | null, keep?: { content
   isFeatured: c?.isFeatured ?? false,
   eventStartDate: isoToLocalInput(c?.eventStartDate),
   audience: c?.audience ?? '',
+  audienceOther: c?.audienceOther ?? '',
   format: c?.format ?? '',
   participation: c?.participation ?? '',
   scale: c?.scale ?? '',
+  scaleOther: c?.scaleOther ?? '',
   rounds: (c?.rounds ?? []).map((r) => ({
     name: r.name,
     format: r.format,
@@ -204,9 +214,11 @@ export const extrasToInput = (v: CompetitionFormValues): Partial<CompetitionInpu
   return {
     eventStartDate: localInputToIso(v.eventStartDate),
     audience: v.audience || null,
+    audienceOther: v.audience === 'other' ? t(v.audienceOther) : null,
     format: v.format || null,
     participation: v.participation || null,
     scale: v.scale || null,
+    scaleOther: v.scale === 'other' ? t(v.scaleOther) : null,
     rounds: v.rounds.length
       ? v.rounds.map((r) => ({
           name: r.name.trim(),

@@ -1,39 +1,10 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { useId, useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { Check, TriangleAlert, X } from 'lucide-react'
-import { lockScroll } from '@/utils/scrollLock'
 import { Button, IconButton } from './Button'
 import { Icon } from './Icon'
-
-/** Khoá cuộn trang, đóng bằng Esc, focus ô đầu tiên khi mở, trả focus khi đóng */
-function useOverlay(open: boolean, onClose: () => void, busy: boolean, panelRef: RefObject<HTMLElement | null>) {
-  const closeRef = useRef(onClose)
-  const busyRef = useRef(busy)
-  useEffect(() => {
-    closeRef.current = onClose
-    busyRef.current = busy
-  })
-
-  useEffect(() => {
-    if (!open) return
-    const prevFocus = document.activeElement as HTMLElement | null
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busyRef.current) closeRef.current()
-    }
-    document.addEventListener('keydown', onKey)
-    const unlock = lockScroll()
-    const first = panelRef.current?.querySelector<HTMLElement>(
-      '[data-autofocus], input:not([type=hidden]):not([disabled]):not([type=file]), textarea, .btn-primary, .btn-danger',
-    )
-    first?.focus()
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      unlock()
-      prevFocus?.focus?.()
-    }
-  }, [open, panelRef])
-}
+import { useOverlay } from './useOverlay'
 
 /* ---------- Drawer: form trượt từ phải ---------- */
 
@@ -80,7 +51,7 @@ export function Drawer({
   return createPortal(
     <>
       <div className="overlay" onClick={() => !busy && onClose()} />
-      <aside ref={panelRef} className={clsx('drawer', size === 'lg' && 'lg')} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <aside ref={panelRef} className={clsx('drawer', size === 'lg' && 'lg')} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="drawer-head">
           <div className="min-w-0">
             <div className="drawer-title" id={titleId}>
@@ -88,7 +59,7 @@ export function Drawer({
             </div>
             {subtitle && <div className="drawer-sub">{subtitle}</div>}
           </div>
-          <IconButton icon={X} label="Đóng" onClick={onClose} disabled={busy} />
+          <IconButton icon={X} plain label="Đóng" onClick={onClose} disabled={busy} />
         </div>
         {onSubmit ? (
           <form id={formId} className="drawer-body" onSubmit={handleSubmit} noValidate autoComplete="off">

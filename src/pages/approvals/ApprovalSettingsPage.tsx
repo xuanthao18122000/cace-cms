@@ -1,7 +1,8 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { GitPullRequestArrow, Pencil, UsersRound } from "lucide-react";
 import { approvalApi } from "@/api";
+import { HistoryButton } from "@/components/history/HistoryButton";
 import {
   Avatar,
   Badge,
@@ -12,16 +13,14 @@ import {
   PageHeader,
 } from "@/components/ui";
 import { queryKeys } from "@/lib/queryClient";
-import type { ApprovalFlow } from "@/types";
 import { formatDateTime } from "@/utils/format";
-import { ApprovalFlowDrawer } from "./ApprovalFlowDrawer";
 
 /**
  * Cấu hình duyệt: mỗi tính năng cần duyệt (đề xuất cuộc thi, sau này thêm tính năng khác) có nhiều cấp,
  * mỗi cấp nhiều người duyệt. Có yêu cầu mới → email cho người duyệt cấp hiện tại.
  */
 export function ApprovalSettingsPage() {
-  const [editing, setEditing] = useState<ApprovalFlow | null>(null);
+  const navigate = useNavigate();
   const flows = useQuery({
     queryKey: queryKeys.approvalFlows,
     queryFn: approvalApi.listFlows,
@@ -33,6 +32,7 @@ export function ApprovalSettingsPage() {
         crumbs={[{ label: "Hệ thống" }]}
         title="Cấu hình duyệt"
         subtitle="Chọn các cấp duyệt và người duyệt cho từng tính năng. Có yêu cầu mới, CACE gửi email cho người duyệt của cấp hiện tại; chỉ cần một người trong cấp duyệt là yêu cầu sang cấp tiếp theo."
+        actions={<HistoryButton entityType="approval_flow" />}
       />
 
       {flows.isLoading ? (
@@ -52,7 +52,7 @@ export function ApprovalSettingsPage() {
                   variant="secondary"
                   size="sm"
                   icon={Pencil}
-                  onClick={() => setEditing(f)}
+                  onClick={() => navigate(`/approval-settings/${f.type}`)}
                 >
                   Cấu hình
                 </Button>
@@ -110,7 +110,6 @@ export function ApprovalSettingsPage() {
         </div>
       )}
 
-      <ApprovalFlowDrawer flow={editing} onClose={() => setEditing(null)} />
     </>
   );
 }

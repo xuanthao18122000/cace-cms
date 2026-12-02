@@ -1,4 +1,5 @@
 import { Ellipsis, KeyRound, Lock, LockOpen, Pencil, Trash2 } from 'lucide-react'
+import { HistoryMenuItem } from '@/components/history/HistoryButton'
 import { DropdownMenu, IconButton, MenuDivider, MenuItem } from '@/components/ui'
 import type { User } from '@/types'
 import type { UserActions } from './useUserActions'
@@ -23,6 +24,7 @@ export function UserRowMenu({ user, isSelf, actions }: { user: User; isSelf: boo
       <MenuItem icon={locked ? LockOpen : Lock} disabled={isSelf} hint={SELF_HINT} onSelect={() => actions.toggleLock(user)}>
         {locked ? 'Mở khoá' : 'Khoá tài khoản'}
       </MenuItem>
+      <HistoryMenuItem entityType="user" entityId={user.id} label={user.fullName} />
       <MenuDivider />
       <MenuItem icon={Trash2} danger disabled={isSelf} hint={SELF_HINT} onSelect={() => actions.askDelete(user)}>
         Xoá

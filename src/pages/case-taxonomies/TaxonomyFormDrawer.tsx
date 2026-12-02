@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { errorMessage, taxonomyApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import { Drawer, Field, FormCard, Input, Switch, Textarea } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
 import { applyServerErrors } from '@/lib/forms'
@@ -85,9 +86,15 @@ function TaxonomyForm({ type, taxonomy, nextSortOrder, onClose, onSaved }: Props
         mutation.mutate(v)
       })}
       submitLabel={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+      footerLeft={isEdit && <HistoryButton entityType="taxonomy" entityId={taxonomy.id} label={taxonomy.name} />}
       busy={mutation.isPending}
     >
       <FormCard title={`Thông tin ${label.toLowerCase()}`}>
+        {isEdit && taxonomy.code && (
+          <Field label="Mã lĩnh vực AI" htmlFor="t-code" hint="Cố định theo CACE AI, không sửa được">
+            <Input id="t-code" value={taxonomy.code} readOnly disabled style={{ maxWidth: 200 }} />
+          </Field>
+        )}
         <Field label="Tên" htmlFor="t-name" required error={errors.name?.message}>
           <Input id="t-name" placeholder={type === 'level' ? 'Vd: Gà con' : type === 'field' ? 'Vd: Marketing' : 'Vd: Bán lẻ & FMCG'} invalid={Boolean(errors.name)} {...register('name')} />
         </Field>
@@ -100,18 +107,20 @@ function TaxonomyForm({ type, taxonomy, nextSortOrder, onClose, onSaved }: Props
         <Field label="Thứ tự" htmlFor="t-sort" error={errors.sortOrder?.message} hint="Số nhỏ đứng trước trong bộ lọc và ô chọn">
           <Input id="t-sort" type="number" inputMode="numeric" step={1} style={{ maxWidth: 160 }} invalid={Boolean(errors.sortOrder)} {...register('sortOrder')} />
         </Field>
-        <Controller
-          control={control}
-          name="isActive"
-          render={({ field }) => (
-            <Switch
-              checked={field.value}
-              onChange={field.onChange}
-              label="Đang dùng"
-              description="Tắt để ẩn khỏi bộ lọc trên web; case đã gắn vẫn giữ nguyên"
-            />
-          )}
-        />
+        {!taxonomy?.code && (
+          <Controller
+            control={control}
+            name="isActive"
+            render={({ field }) => (
+              <Switch
+                checked={field.value}
+                onChange={field.onChange}
+                label="Đang dùng"
+                description="Tắt để ẩn khỏi bộ lọc trên web; case đã gắn vẫn giữ nguyên"
+              />
+            )}
+          />
+        )}
       </FormCard>
     </Drawer>
   )

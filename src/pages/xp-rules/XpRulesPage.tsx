@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calculator, RefreshCw, RotateCcw, Save } from 'lucide-react'
 import { errorMessage, xpRulesApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import { Button, Card, ConfirmDialog, ErrorState, Field, FormRow, InfoBox, Input, Loading, PageHeader } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
 import { queryKeys } from '@/lib/queryClient'
@@ -52,6 +53,7 @@ export function XpRulesPage() {
         crumbs={[{ label: 'Hệ thống' }]}
         title="Luật điểm XP"
         subtitle="Điểm kinh nghiệm quyết định level, hạng Gà và thứ hạng trên bảng Đồng Gà Tinh Anh. Trang web hiển thị đúng luật đang lưu ở đây."
+        actions={<HistoryButton entityType="xp_rules" />}
       />
       <Card>
         {query.isError && !query.data ? (

@@ -12,8 +12,12 @@ const form = (file: File) => {
 }
 
 export const uploadApi = {
-  /** Tải ảnh lên process upload (cổng 4002), trả url dạng /uploads/... */
-  image: (file: File) => request<UploadResult>('/uploads/image', { method: 'POST', body: form(file) }),
+  /**
+   * Tải ảnh lên process upload (cổng 4002), trả url dạng /uploads/...
+   * `hidden`: tên ngẫu nhiên - ảnh trong nội dung có thể bị khoá (tài liệu, lời giải) không được đoán ra từ tên.
+   */
+  image: (file: File, hidden = false) =>
+    request<UploadResult>('/uploads/image', { method: 'POST', body: form(file), query: hidden ? { hidden: 1 } : undefined }),
   /** Tài liệu PDF (≤ 20 MB), trả kèm tên gốc */
   document: (file: File) => request<DocumentUploadResult>('/uploads/document', { method: 'POST', body: form(file) }),
 }

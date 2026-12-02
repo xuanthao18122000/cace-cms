@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Pencil, Plus, Radar, Trash2 } from 'lucide-react'
 import { errorMessage, skillApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Button,
   Card,
@@ -45,6 +46,8 @@ export function SkillsPage() {
         crumbs={[{ label: 'Hệ thống' }]}
         title="Kỹ năng & lộ trình"
         subtitle="Bản đồ kỹ năng của người học cập nhật sau mỗi bài được chấm, theo trọng số kỹ năng của từng case và cấu hình bên dưới."
+        // Lịch sử của đúng tab đang mở; từng kỹ năng có nút riêng trong ngăn kéo sửa
+        actions={<HistoryButton entityType={tab === 'skills' ? 'skill' : tab === 'growth' ? 'skill_settings' : 'roadmap'} />}
       />
       <Card>
         <div className="tabs" role="tablist" aria-label="Mục cấu hình">

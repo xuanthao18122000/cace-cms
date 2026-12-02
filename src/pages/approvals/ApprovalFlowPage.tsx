@@ -1,53 +1,83 @@
 import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
-import { approvalApi, errorMessage } from "@/api";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, GitPullRequestArrow, Plus, SearchX, Trash2, X } from "lucide-react";
+import { ApiError, approvalApi, errorMessage } from "@/api";
+import { HistoryButton } from "@/components/history/HistoryButton";
 import {
   Avatar,
   Button,
-  Drawer,
+  Card,
+  EmptyHero,
   ErrorBox,
+  ErrorState,
   Field,
   IconButton,
   InfoBox,
   Input,
+  LeaveGuard,
+  Loading,
+  PageHeader,
+  SaveBar,
   Select,
   Switch,
 } from "@/components/ui";
 import { useToast } from "@/contexts/toast";
 import { queryKeys } from "@/lib/queryClient";
-import type { ApprovalFlow, Approver } from "@/types";
+import type { ApprovalFlow, ApprovalType, Approver } from "@/types";
 
 type StepDraft = { key: number; name: string; approvers: Approver[] };
 
 let seq = 0;
 const nextKey = () => ++seq;
 
-/** Drawer sửa một luồng duyệt: bật/tắt, thêm / xoá / đổi thứ tự cấp, chọn nhiều người duyệt mỗi cấp. */
-export function ApprovalFlowDrawer({
-  flow,
-  onClose,
-}: {
-  flow: ApprovalFlow | null;
-  onClose(): void;
-}) {
-  // key: mở luồng khác (hoặc mở lại sau khi lưu) thì form khởi tạo lại từ dữ liệu mới
-  return flow ? (
-    <FlowEditor
-      key={`${flow.type}:${flow.updatedAt ?? ""}`}
-      flow={flow}
-      onClose={onClose}
-    />
-  ) : null;
+/** Sửa một luồng duyệt (`/approval-settings/:type`): bật/tắt, thêm / xoá / đổi thứ tự cấp, chọn nhiều người duyệt mỗi cấp. */
+export function ApprovalFlowPage() {
+  const { type = "" } = useParams();
+  const navigate = useNavigate();
+  const flow = useQuery({
+    queryKey: [...queryKeys.approvalFlows, type],
+    queryFn: () => approvalApi.getFlow(type as ApprovalType),
+  });
+  if (flow.isPending) return <Loading />;
+  if (!flow.data) {
+    const missing =
+      flow.error instanceof ApiError &&
+      (flow.error.status === 404 || flow.error.status === 400);
+    return (
+      <Card>
+        {missing ? (
+          <EmptyHero
+            icon={SearchX}
+            tone="gray"
+            title="Không có luồng duyệt này"
+            message="Chọn một tính năng ở trang Cấu hình duyệt."
+            actions={
+              <Button
+                icon={ArrowLeft}
+                onClick={() => navigate("/approval-settings")}
+              >
+                Về Cấu hình duyệt
+              </Button>
+            }
+          />
+        ) : (
+          <ErrorState error={flow.error} onRetry={() => void flow.refetch()} />
+        )}
+      </Card>
+    );
+  }
+  return <FlowEditor key={type} flow={flow.data} />;
 }
 
-function FlowEditor({
-  flow,
-  onClose,
-}: {
-  flow: ApprovalFlow;
-  onClose(): void;
-}) {
+const snapshot = (isActive: boolean, steps: StepDraft[]) =>
+  JSON.stringify([
+    isActive,
+    steps.map((s) => [s.name.trim(), s.approvers.map((a) => a.id)]),
+  ]);
+
+function FlowEditor({ flow }: { flow: ApprovalFlow }) {
+  const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [isActive, setIsActive] = useState(
@@ -63,6 +93,13 @@ function FlowEditor({
       : [{ key: nextKey(), name: "Cấp 1", approvers: [] }],
   );
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(() =>
+    flow.configured ? snapshot(isActive, steps) : "",
+  );
+  const [opened] = useState(() => snapshot(isActive, steps));
+  const current = snapshot(isActive, steps);
+  // Chưa cấu hình lần nào: chỉ tính là sửa dở khi đã đổi so với mẫu ban đầu
+  const dirty = saved ? current !== saved : current !== opened;
 
   const people = useQuery({
     queryKey: queryKeys.approvers(""),
@@ -80,8 +117,8 @@ function FlowEditor({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.approvalFlows });
+      setSaved(current);
       toast.success(`Đã lưu cấu hình duyệt ${flow.name}`);
-      onClose();
     },
     onError: (err) => setError(errorMessage(err)),
   });
@@ -113,29 +150,36 @@ function FlowEditor({
   };
 
   return (
-    <Drawer
-      open
-      title={`Cấu hình duyệt · ${flow.name}`}
-      subtitle={flow.description}
-      onClose={onClose}
-      onSubmit={submit}
-      submitLabel="Lưu cấu hình"
-      busy={save.isPending}
-      size="lg"
-    >
-      <Switch
-        checked={isActive}
-        onChange={setIsActive}
-        label="Bật duyệt nhiều cấp"
-        description="Tắt thì tính năng này dùng cách duyệt mặc định: admin hoặc mentor duyệt một bước."
+    <>
+      <PageHeader
+        crumbs={[
+          { label: "Hệ thống" },
+          { label: "Cấu hình duyệt", to: "/approval-settings" },
+        ]}
+        title={flow.name}
+        subtitle={flow.description}
+        actions={
+          <>
+            <HistoryButton entityType="approval_flow" entityId={flow.type} label={flow.name} />
+            <Button
+              icon={ArrowLeft}
+              onClick={() => navigate("/approval-settings")}
+            >
+              Danh sách
+            </Button>
+          </>
+        }
       />
-
-      <InfoBox>
-        Yêu cầu đi lần lượt từ cấp 1 đến cấp cuối. Ở mỗi cấp, CACE gửi email cho
-        tất cả người duyệt; chỉ cần một người duyệt là sang cấp tiếp theo, một
-        người từ chối là kết thúc. Sửa cấu hình không ảnh hưởng các yêu cầu đang
-        chờ duyệt.
-      </InfoBox>
+      <form
+        className="case-editor"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!save.isPending) submit();
+        }}
+      >
+        <div className="case-main">
+          <Card icon={GitPullRequestArrow} title="Các cấp duyệt">
 
       {error && <ErrorBox>{error}</ErrorBox>}
 
@@ -170,7 +214,38 @@ function FlowEditor({
       >
         Thêm cấp duyệt
       </Button>
-    </Drawer>
+          </Card>
+        </div>
+        <aside className="case-side">
+          <Card title="Trạng thái">
+      <Switch
+        checked={isActive}
+        onChange={setIsActive}
+        label="Bật duyệt nhiều cấp"
+        description="Tắt thì tính năng này dùng cách duyệt mặc định: admin hoặc mentor duyệt một bước."
+      />
+
+      <InfoBox>
+        Yêu cầu đi lần lượt từ cấp 1 đến cấp cuối. Ở mỗi cấp, CACE gửi email cho
+        tất cả người duyệt; chỉ cần một người duyệt là sang cấp tiếp theo, một
+        người từ chối là kết thúc. Sửa cấu hình không ảnh hưởng các yêu cầu đang
+        chờ duyệt.
+      </InfoBox>
+          </Card>
+        </aside>
+        <SaveBar dirty={dirty}>
+          <Button
+            variant="primary"
+            type="submit"
+            icon={Check}
+            loading={save.isPending}
+          >
+            Lưu cấu hình
+          </Button>
+        </SaveBar>
+      </form>
+      <LeaveGuard dirty={dirty} what="luồng duyệt này" />
+    </>
   );
 }
 

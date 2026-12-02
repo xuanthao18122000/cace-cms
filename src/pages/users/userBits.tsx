@@ -31,11 +31,11 @@ export function VerifiedBadge({ verified }: { verified: boolean }) {
 }
 
 /** Huy hiệu Premium (chỉ hiện khi gói còn hạn) */
-export function PremiumBadge({ user }: { user: { isPremium?: boolean; premiumUntil?: string | null } }) {
+export function PremiumBadge({ user }: { user: { isPremium?: boolean; premiumUntil?: string | null; premiumLifetime?: boolean } }) {
   if (!user.isPremium) return null
-  const until = user.premiumUntil ? new Date(user.premiumUntil).toLocaleDateString('vi-VN') : null
+  const until = user.premiumLifetime ? null : user.premiumUntil ? new Date(user.premiumUntil).toLocaleDateString('vi-VN') : null
   return (
-    <Badge tone="yellow" icon={Crown} title={until ? `Premium tới ${until}` : 'Premium'}>
+    <Badge tone="yellow" icon={Crown} title={user.premiumLifetime ? 'Premium trọn đời' : until ? `Premium tới ${until}` : 'Premium'}>
       Premium
     </Badge>
   )

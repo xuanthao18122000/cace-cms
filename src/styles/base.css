@@ -10,12 +10,18 @@ body {
   min-height: 100%;
 }
 
+html {
+  background: var(--bg);
+  /* Dòng được focus / neo không bị topbar che */
+  scroll-padding-top: calc(var(--topbar-h) + 16px);
+}
+
 body {
   min-width: 320px;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--fs-md);
+  font-weight: 400;
   line-height: 1.5;
-  font-weight: 500;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -29,6 +35,11 @@ p {
   margin: 0;
 }
 
+b,
+strong {
+  font-weight: 600;
+}
+
 button,
 input,
 select,
@@ -38,23 +49,28 @@ textarea {
   color: inherit;
 }
 
-/* Placeholder đồng bộ mọi nơi: cùng font, cỡ, độ đậm, màu nhạt (kể cả ô chữ mono như đường dẫn) */
+/* Placeholder đồng bộ mọi nơi, kể cả ô chữ mono như đường dẫn */
 ::placeholder {
   color: var(--faint);
   opacity: 1;
   font-family: var(--font);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--fs-md);
+  font-weight: 400;
+}
+
+::selection {
+  background: var(--ring-color);
 }
 
 a {
   color: var(--accent);
+  font-weight: 500;
   text-decoration: none;
-  font-weight: 600;
 }
 
 a:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
@@ -63,39 +79,40 @@ a:hover {
 }
 
 code {
-  font-family: var(--mono);
-  font-size: 0.9em;
   padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--line-2);
+  border-radius: var(--r-xs);
+  background: var(--gray-bg);
   color: var(--accent-ink);
+  font-family: var(--mono);
+  font-size: 0.92em;
 }
 
 svg.i {
+  flex: none;
   width: 18px;
   height: 18px;
-  flex: none;
-  stroke: currentColor;
   fill: none;
-  stroke-width: 1.9;
+  stroke: currentColor;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Tiện ích */
-.num,
-.money {
+/* ----- Tiện ích ----- */
+
+.num {
   font-variant-numeric: tabular-nums;
 }
 
 .mo {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
 }
 
 .mono {
   font-family: var(--mono);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
 }
 
 .ink {
@@ -115,7 +132,7 @@ svg.i {
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -129,19 +146,17 @@ svg.i {
 
 .row {
   display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-}
-
-.between {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
-/* Lưới */
+.row.center {
+  justify-content: center;
+}
+
+/* ----- Lưới ----- */
+
 .grid {
   display: grid;
   gap: 16px;
@@ -149,18 +164,6 @@ svg.i {
 
 .grid.top {
   align-items: start;
-}
-
-.g2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.g3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.g4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .g5 {
@@ -182,13 +185,16 @@ svg.i {
   min-width: 0;
 }
 
+.stack-xs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
 @media (max-width: 1100px) {
   .g5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .g4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .g21,
@@ -198,27 +204,42 @@ svg.i {
 }
 
 @media (max-width: 900px) {
-  .g2,
-  .g3,
-  .g4,
   .g5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hide-md {
-    display: none;
   }
 }
 
 @media (max-width: 560px) {
-  .g2,
-  .g3 {
-    grid-template-columns: minmax(0, 1fr);
+  .g5 {
+    gap: 12px;
   }
 
-  .g4,
-  .g5 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .g5 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Cả trang mới đổi màu theo chế độ sáng/tối: không để từng phần tử chuyển lệch nhịp */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* Vòng xoay vẫn phải quay mới hiểu là đang chờ */
+  .spin,
+  .spinning svg {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
   }
 }

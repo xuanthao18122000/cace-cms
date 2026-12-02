@@ -1,8 +1,9 @@
 import { useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, FileText, FileX, Gauge, LibraryBig, Lightbulb, Paperclip, PenLine, UserRound } from 'lucide-react'
+import { ArrowLeft, Download, FileText, FileX, Gauge, LibraryBig, Lightbulb, MessageSquareText, NotebookPen, Paperclip, PenLine, UserRound } from 'lucide-react'
 import { ApiError, submissionApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Avatar,
   Button,
@@ -11,6 +12,7 @@ import {
   DataTable,
   EmptyHero,
   EmptyState,
+  ErrorBox,
   ErrorState,
   Icon,
   PageHeader,
@@ -22,6 +24,8 @@ import { queryKeys } from '@/lib/queryClient'
 import type { AdminSubmissionDetail, Criterion, SelfAssessmentItem } from '@/types'
 import { formatBytes, formatDateTime, formatNumber, formatRelative } from '@/utils/format'
 import { GradePanel } from './GradePanel'
+import { AiGradingCard } from './AiGradingCard'
+import { ManualGradeLock } from './ManualGradeLock'
 import { SubmissionStatusBadge } from './submissionBits'
 import { formatGrade, formatScore } from './submissionLabels'
 // Kiểu chữ bài viết dùng chung với trình soạn thảo
@@ -147,6 +151,42 @@ function SubmissionView({ s, back, crumbs }: { s: AdminSubmissionDetail; back: R
   const criteria = useMemo(() => [...s.criteria].sort((a, b) => a.sortOrder - b.sortOrder), [s.criteria])
   const rows: AssessmentRow[] = criteria.map((c) => ({ ...c, self: s.selfAssessment?.find((x) => x.criterionId === c.id) }))
   const solution = s.solution
+  // Luồng mới bắt buộc nộp file: chỉ nộp thiếu file được khi đã hết giờ
+  const emptyOnTimeout = s.fileRequired && s.status !== 'draft' && s.attachments.length === 0
+
+  const contentCard = (
+    <Card
+      icon={s.fileRequired ? NotebookPen : PenLine}
+      title={s.fileRequired ? 'Ghi chú của người học' : 'Bài làm'}
+      subtitle={s.fileRequired && !s.content ? undefined : `${formatNumber(s.wordCount)} chữ`}
+    >
+      {s.content ? (
+        <div className="rte-content rte-readonly" dangerouslySetInnerHTML={{ __html: s.content }} />
+      ) : (
+        <EmptyState>{s.fileRequired ? 'Người học không ghi chú.' : `Không có phần viết trên web${s.attachments.length > 0 ? ' - xem file đính kèm' : ''}.`}</EmptyState>
+      )}
+    </Card>
+  )
+
+  const filesCard = (
+    <Card
+      icon={s.fileRequired ? PenLine : Paperclip}
+      title={s.fileRequired ? 'Bài làm' : 'File đính kèm'}
+      subtitle={s.attachments.length ? `${s.attachments.length} file` : undefined}
+    >
+      {s.attachments.length ? (
+        <div className="sub-files">
+          {s.attachments.map((a) => (
+            <FileLink key={a.url} url={a.url} name={a.name} meta={`${fileKind(a.mimeType, a.name)} · ${formatBytes(a.size)}`} />
+          ))}
+        </div>
+      ) : emptyOnTimeout ? (
+        <ErrorBox>Nộp trống khi hết giờ</ErrorBox>
+      ) : (
+        <EmptyState>{s.fileRequired ? 'Người học chưa tải file bài làm.' : 'Không có file đính kèm.'}</EmptyState>
+      )}
+    </Card>
+  )
 
   return (
     <>
@@ -165,6 +205,7 @@ function SubmissionView({ s, back, crumbs }: { s: AdminSubmissionDetail; back: R
         actions={
           <>
             {back}
+            <HistoryButton entityType="submission" entityId={s.id} label={`Bài của ${s.user.fullName}`} />
             <Button icon={LibraryBig} onClick={() => navigate(`/cases/${s.case.id}`)}>
               Mở case
             </Button>
@@ -174,25 +215,24 @@ function SubmissionView({ s, back, crumbs }: { s: AdminSubmissionDetail; back: R
 
       <div className="grid g21 top">
         <div className="stack">
-          <Card icon={PenLine} title="Bài làm" subtitle={`${formatNumber(s.wordCount)} chữ`}>
-            {s.content ? (
-              <div className="rte-content rte-readonly" dangerouslySetInnerHTML={{ __html: s.content }} />
-            ) : (
-              <EmptyState>Không có phần viết trên web{s.attachments.length > 0 ? ' - xem file đính kèm' : ''}.</EmptyState>
-            )}
-          </Card>
+          {/* Luồng mới: file là bài làm nên đứng trước ghi chú */}
+          {s.fileRequired ? (
+            <>
+              {filesCard}
+              {contentCard}
+            </>
+          ) : (
+            <>
+              {contentCard}
+              {filesCard}
+            </>
+          )}
 
-          <Card icon={Paperclip} title="File đính kèm" subtitle={s.attachments.length ? `${s.attachments.length} file` : undefined}>
-            {s.attachments.length ? (
-              <div className="sub-files">
-                {s.attachments.map((a) => (
-                  <FileLink key={a.url} url={a.url} name={a.name} meta={`${fileKind(a.mimeType, a.name)} · ${formatBytes(a.size)}`} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState>Không có file đính kèm.</EmptyState>
-            )}
-          </Card>
+          {s.submitNote && (
+            <Card icon={MessageSquareText} title="Lời nhắn khi nộp bài">
+              <div className="proposal-note">{s.submitNote}</div>
+            </Card>
+          )}
 
           <Card icon={Gauge} title="Tự đánh giá" subtitle="Người học tự chấm theo tiêu chí của case sau khi nộp">
             {s.selfAssessment ? (
@@ -229,7 +269,11 @@ function SubmissionView({ s, back, crumbs }: { s: AdminSubmissionDetail; back: R
 
         <aside className="stack">
           {/* Cạnh bài làm để vừa đọc vừa chấm */}
-          <GradePanel key={s.id} s={s} criteria={criteria} />
+          {s.ai && <AiGradingCard ai={s.ai} submissionId={s.id} />}
+          {/* Bài đang do AI chấm: chấm tay bị khoá (API trả CACE_AI_GRADING_ACTIVE) */}
+          <ManualGradeLock key={`lock-${s.id}`} ai={s.ai ?? null}>
+            <GradePanel key={s.id} s={s} criteria={criteria} />
+          </ManualGradeLock>
 
           <Card icon={UserRound} title="Người làm">
             <div className="entity">
@@ -260,6 +304,12 @@ function SubmissionView({ s, back, crumbs }: { s: AdminSubmissionDetail; back: R
                 <dt>Tạo lúc</dt>
                 <dd>{formatDateTime(s.createdAt)}</dd>
               </div>
+              {s.deadlineAt && (
+                <div>
+                  <dt>Hết giờ lúc</dt>
+                  <dd title={formatRelative(s.deadlineAt)}>{formatDateTime(s.deadlineAt)}</dd>
+                </div>
+              )}
               <div>
                 <dt>Nộp lúc</dt>
                 <dd>{formatDateTime(s.submittedAt)}</dd>

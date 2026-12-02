@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { errorMessage, userApi } from '@/api'
 import { AvatarUpload } from '@/components/AvatarUpload'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import { Drawer, Field, FormCard, FormRow, InfoBox, Input, PasswordInput, Segmented, Select } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
 import { useRolesQuery } from '@/hooks/queries'
@@ -110,6 +111,7 @@ function UserForm({ user, isSelf, onClose, onSaved }: Props) {
         mutation.mutate(v)
       })}
       submitLabel={isEdit ? 'Lưu thay đổi' : 'Tạo tài khoản'}
+      footerLeft={isEdit && <HistoryButton entityType="user" entityId={user.id} label={user.fullName} />}
       busy={busy}
     >
       <FormCard title="Hồ sơ">

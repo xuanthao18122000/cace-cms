@@ -3,11 +3,12 @@
 .rte {
   border: 1px solid var(--field);
   border-radius: var(--r-s);
-  background: #fff;
+  background: var(--card);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .rte:focus-within {
-  border-color: var(--primary-500);
+  border-color: var(--accent);
   box-shadow: var(--ring);
 }
 
@@ -16,7 +17,7 @@
 }
 
 .rte.disabled {
-  background: var(--kv-bg);
+  background: var(--card-2);
 }
 
 /* Thanh công cụ dính dưới topbar khi cuộn bài dài */
@@ -27,69 +28,71 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  padding: 6px 8px;
+  gap: 2px;
+  padding: 4px 6px;
   border-bottom: 1px solid var(--line);
-  border-radius: var(--r-s) var(--r-s) 0 0;
+  border-radius: calc(var(--r-s) - 1px) calc(var(--r-s) - 1px) 0 0;
   background: var(--head-bg);
 }
 
 .rte-group {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .rte-sep {
   width: 1px;
-  height: 20px;
-  margin: 0 4px;
-  background: var(--line);
+  height: 18px;
+  margin: 0 5px;
+  background: var(--field);
 }
 
 .rte-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  width: 32px;
-  height: 32px;
+  gap: 3px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: transparent;
-  color: var(--text);
+  color: var(--muted);
   cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
 }
 
 .rte-btn.wide {
   width: auto;
-  padding: 0 6px;
+  padding: 0 8px;
 }
 
 .rte-btn svg.i {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .rte-btn svg.rte-caret {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
 }
 
-.rte-btn:hover:not(:disabled) {
-  background: var(--line-2);
+.rte-btn:hover:not(:disabled),
+.rte-btn[aria-expanded='true'] {
+  background: var(--hover);
   color: var(--ink);
 }
 
 .rte-btn.active {
-  background: var(--soft);
+  background: var(--primary-100);
   color: var(--accent-ink);
 }
 
 .rte-btn:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .rte-btn:focus-visible {
@@ -101,10 +104,10 @@
 
 .rte-content {
   min-height: 420px;
-  padding: 22px 26px 28px;
+  padding: 20px 24px 28px;
   outline: 0;
-  font-size: 15.5px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.7;
   color: var(--text);
   overflow-wrap: break-word;
 }
@@ -115,17 +118,17 @@
 
 .rte-content h2 {
   margin-top: 1.6em;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .rte-content h3 {
   margin-top: 1.4em;
-  font-size: 18px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
 }
@@ -135,7 +138,7 @@
 }
 
 .rte-content strong {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -168,7 +171,7 @@
 
 .rte-content blockquote {
   padding: 4px 0 4px 18px;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--primary-300);
   color: var(--muted);
   font-style: italic;
 }
@@ -188,12 +191,18 @@
   max-width: 100%;
   height: auto;
   margin: 1.2em auto;
-  border-radius: 10px;
+  border-radius: var(--r-s);
 }
 
 .rte-content img.ProseMirror-selectednode {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Bài đọc (bài nộp, dẫn giải): kiểu chữ của trình soạn thảo nhưng không có khung */
+.rte-content.rte-readonly {
+  min-height: 0;
+  padding: 0;
 }
 
 /* Bảng */
@@ -206,7 +215,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   line-height: 1.55;
 }
 
@@ -222,7 +231,7 @@
 
 .rte-content th {
   background: var(--head-bg);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -235,7 +244,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: rgb(0 56 230 / 0.08);
+  background: var(--ring-color);
+  opacity: 0.5;
   pointer-events: none;
 }
 
@@ -245,8 +255,7 @@
   float: left;
   height: 0;
   color: var(--faint);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: inherit;
   pointer-events: none;
 }
 
@@ -268,6 +277,10 @@
   .rte-content {
     min-height: 320px;
     padding: 16px;
-    font-size: 15px;
+  }
+
+  .rte-content.rte-readonly {
+    min-height: 0;
+    padding: 0;
   }
 }

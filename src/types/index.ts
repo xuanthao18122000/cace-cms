@@ -1,5 +1,7 @@
 /** Kiểu dữ liệu theo API-CONTRACT.md */
 
+import type { AiCaseSync, AiGradingView } from './ai'
+
 export type UserStatus = 'active' | 'locked'
 
 export interface RoleRef {
@@ -19,12 +21,150 @@ export interface User {
   role: RoleRef
   isStaff: boolean
   lastLoginAt: string | null
+  /** Đang mở web (có báo trong 2 phút) */
+  online?: boolean
+  /** Lần cuối có mặt trên web */
+  lastSeenAt?: string | null
   /** Hạn gói Premium (admin cấp tay); null = freemium */
   premiumUntil?: string | null
+  /** Gói trọn đời (premiumUntil là mốc năm 9999) */
+  premiumLifetime?: boolean
   /** premiumUntil > now */
   isPremium?: boolean
+  /** Gói trả phí đang có hiệu lực; null = gói mặc định hoặc Premium cấp tay kiểu cũ */
+  plan?: PlanRef | null
+  /** Quyền của gói đang hiệu lực; null = dùng quyền gói mặc định */
+  planPermissions?: string[] | null
   createdAt: string
   updatedAt: string
+}
+
+export interface PlanRef {
+  id: string
+  code: string
+  name: string
+  nameEn: string | null
+}
+
+/** Chu kỳ tính lượt giải: cả gói / mỗi tháng */
+export type CaseLimitPeriod = 'total' | 'month'
+
+export type PlanInterval = 'day' | 'month' | 'year' | 'lifetime'
+
+/** Một chu kỳ giá của gói: "99.000 ₫ / 1 tháng" */
+export interface PlanPrice {
+  id: string
+  label: string | null
+  labelEn: string | null
+  interval: PlanInterval
+  /** 1..120; trọn đời luôn là 1 */
+  intervalCount: number
+  /** VNĐ, > 0 */
+  price: number
+  /** Giá gạch ngang, > price */
+  compareAtPrice: number | null
+  badge: string | null
+  badgeEn: string | null
+  isDefault: boolean
+  isActive: boolean
+  sortOrder: number
+}
+
+/** Gửi kèm id = sửa chu kỳ cũ; không id = thêm mới */
+export type PlanPriceInput = Omit<PlanPrice, 'id'> & { id?: string }
+
+/** Gói dịch vụ (Free / Pro / Plus…) */
+export interface Plan {
+  id: string
+  code: string
+  name: string
+  nameEn: string | null
+  tagline: string | null
+  taglineEn: string | null
+  /** Bậc gói: 0 = miễn phí, số lớn hơn = gói cao hơn (quyết định nâng / hạ gói) */
+  tier: number
+  /** Mọi chu kỳ giá (cả chu kỳ đang tắt); gói mặc định không có */
+  prices: PlanPrice[]
+  features: string[]
+  featuresEn: string[]
+  permissions: string[]
+  /** Lượt giải case; null = không giới hạn */
+  caseLimit: number | null
+  caseLimitPeriod: CaseLimitPeriod
+  isDefault: boolean
+  isHighlighted: boolean
+  isActive: boolean
+  sortOrder: number
+  /** Số người đang có gói này còn hạn */
+  activeUsers: number
+}
+
+export interface PlanPermission {
+  code: string
+  label: string
+  labelEn: string
+}
+
+export interface PlanInput {
+  code: string
+  name: string
+  nameEn?: string | null
+  tagline?: string | null
+  taglineEn?: string | null
+  tier?: number
+  /** Thay toàn bộ: chu kỳ bị bỏ mà đã có đơn thì máy chủ tắt thay vì xoá */
+  prices?: PlanPriceInput[]
+  features?: string[]
+  featuresEn?: string[]
+  permissions?: string[]
+  caseLimit?: number | null
+  caseLimitPeriod?: CaseLimitPeriod
+  isDefault?: boolean
+  isHighlighted?: boolean
+  isActive?: boolean
+  sortOrder?: number
+}
+
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'cancelled'
+export type OrderAction = 'new' | 'renew' | 'upgrade' | 'downgrade' | 'switch'
+export type OrderProvider = 'qr' | 'sepay' | 'mock' | 'free' | 'manual'
+
+export interface AdminOrder {
+  id: string
+  code: string
+  planId: string
+  planCode: string
+  planName: string
+  planPriceId: string | null
+  interval: PlanInterval
+  intervalCount: number
+  /** Giá chu kỳ lúc mua */
+  price: number
+  /** Khấu trừ giá trị còn lại của gói cũ */
+  credit: number
+  /** Số tiền phải trả = price - credit */
+  amount: number
+  action: OrderAction
+  status: OrderStatus
+  provider: OrderProvider
+  failReason: string | null
+  paidAt: string | null
+  periodStart: string | null
+  periodEnd: string | null
+  lifetime: boolean
+  createdAt: string
+  expiresAt: string | null
+  user: { id: string; fullName: string; email: string }
+  /** Ghi chú của người xử lý tay (xác nhận / huỷ) */
+  note: string | null
+  handledBy: { id: string; fullName: string } | null
+}
+
+export interface OrderListQuery {
+  page: number
+  pageSize: number
+  status?: OrderStatus
+  search?: string
 }
 
 export interface Role {
@@ -120,6 +260,8 @@ export interface RoleInput {
 /* ---------- Rèn luyện (giai đoạn 2) ---------- */
 
 export type TaxonomyType = 'field' | 'industry' | 'level'
+/** 5 lĩnh vực case cố định theo CACE AI */
+export type CaseFieldCode = 'business' | 'finance' | 'hr' | 'innovation' | 'marketing'
 export type Difficulty = 'easy' | 'medium' | 'hard'
 /** Hình thức giải case */
 export type CaseMode = 'individual' | 'team' | 'both'
@@ -132,6 +274,8 @@ export interface Taxonomy {
   /** Tên tiếng Anh, web hiện khi người xem chọn EN. */
   nameEn: string | null
   slug: string
+  /** Mã lĩnh vực CACE AI (chỉ type field, cố định 5 mục) */
+  code: CaseFieldCode | null
   description: string | null
   sortOrder: number
   isActive: boolean
@@ -142,6 +286,14 @@ export interface TaxonomyRef {
   id: string
   name: string
   slug: string
+  code?: CaseFieldCode | null
+}
+
+/** Tài liệu PDF đính kèm case */
+export interface CaseDocument {
+  url: string
+  name: string
+  size: number
 }
 
 export interface AdminCase {
@@ -168,6 +320,7 @@ export interface AdminCase {
   pdfUrl: string | null
   pdfName: string | null
   pdfSize: number | null
+  documents: CaseDocument[]
   status: CaseStatus
   createdBy: { id: string; fullName: string } | null
   createdAt: string
@@ -180,6 +333,8 @@ export interface AdminCase {
   solutionPdfUrl: string | null
   solutionPdfName: string | null
   submissionCount: number
+  /** Trạng thái đồng bộ CACE AI; null khi AI tắt hoặc chưa đồng bộ */
+  aiSync?: AiCaseSync | null
 }
 
 /** Danh sách quản trị không trả nội dung đề, dẫn giải, tiêu chí */
@@ -208,6 +363,8 @@ export interface CaseListQuery {
   levelId?: string
   difficulty?: Difficulty | ''
   featured?: boolean
+  /** Gồm cả case "cả hai" (dữ liệu cũ) */
+  mode?: CaseMode
 }
 
 export interface CaseInput {
@@ -220,6 +377,8 @@ export interface CaseInput {
   pdfUrl?: string | null
   pdfName?: string | null
   pdfSize?: number | null
+  /** Gửi = thay toàn bộ; [] = gỡ hết */
+  documents?: CaseDocument[]
   difficulty: Difficulty
   estimatedMinutes?: number | null
   mode?: CaseMode
@@ -281,6 +440,10 @@ export interface AdminSubmission {
   attachmentCount: number
   submittedAt: string | null
   editableUntil: string | null
+  /** Hết giờ làm bài; null = không tính giờ */
+  deadlineAt: string | null
+  /** Luồng mới: bài làm là file đính kèm, content là ghi chú */
+  fileRequired: boolean
   canEdit: boolean
   canWithdraw: boolean
   selfAssessed: boolean
@@ -312,6 +475,8 @@ export interface SubmissionGrade {
 
 export interface AdminSubmissionDetail extends AdminSubmission {
   content: string
+  /** Lời nhắn người học ghi lúc bấm nộp */
+  submitNote: string | null
   attachments: Attachment[]
   criteria: Criterion[]
   selfAssessment: SelfAssessmentItem[] | null
@@ -319,6 +484,8 @@ export interface AdminSubmissionDetail extends AdminSubmission {
   grade: SubmissionGrade | null
   /** false khi người học còn được rút bài (trong hạn editableUntil) hoặc bài còn nháp */
   canGrade: boolean
+  /** Chấm bài AI; null khi AI tắt / bài nộp trước khi bật AI */
+  ai?: AiGradingView | null
 }
 
 export interface GradeInput {
@@ -386,19 +553,23 @@ export interface AdminCompetition {
   /** Ngày bắt đầu diễn ra (eventDate = ngày kết thúc) */
   eventStartDate: string | null
   audience: CompetitionAudience | null
+  /** Chữ tự nhập khi audience = other */
+  audienceOther: string | null
   format: CompetitionFormat | null
   participation: CompetitionParticipation | null
   scale: CompetitionScale | null
+  /** Chữ tự nhập khi scale = other */
+  scaleOther: string | null
   rounds: CompetitionRound[] | null
   prizes: CompetitionPrizes | null
   contact: CompetitionContact | null
   fanpageUrl: string | null
 }
 
-export type CompetitionAudience = 'university' | 'highschool' | 'all'
+export type CompetitionAudience = 'university' | 'highschool' | 'all' | 'other'
 export type CompetitionFormat = 'online' | 'offline' | 'hybrid'
 export type CompetitionParticipation = 'individual' | 'team' | 'both'
-export type CompetitionScale = 'school' | 'south' | 'north' | 'central' | 'national'
+export type CompetitionScale = 'school' | 'south' | 'north' | 'central' | 'national' | 'other'
 export interface CompetitionRound {
   name: string
   format: string
@@ -452,9 +623,11 @@ export interface CompetitionInput {
   isFeatured?: boolean
   eventStartDate?: string | null
   audience?: CompetitionAudience | null
+  audienceOther?: string | null
   format?: CompetitionFormat | null
   participation?: CompetitionParticipation | null
   scale?: CompetitionScale | null
+  scaleOther?: string | null
   rounds?: CompetitionRound[] | null
   prizes?: CompetitionPrizes | null
   contact?: CompetitionContact | null
@@ -600,6 +773,22 @@ export interface UserSkills {
   recent: { skillName: string; skillColor: string; caseTitle: string; submissionId: string; delta: number; after: number; createdAt: string }[]
 }
 
+export type TeamMatchPrefKey = 'field' | 'size' | 'difficulty'
+
+/** Cấu hình ghép nhóm giải case. */
+export interface TeamMatchSettings {
+  enabled: boolean
+  minLevel: number
+  confirmSeconds: number
+  leaderHours: number
+  submitHours: number
+  fields: Record<TeamMatchPrefKey, { visible: boolean; required: boolean; label: string; labelEn: string; hint: string; hintEn: string }>
+  /** Rỗng = mọi lĩnh vực đang bật. */
+  fieldIds: string[]
+  sizes: number[]
+  difficulties: { value: 'easy' | 'medium' | 'hard'; enabled: boolean; label: string; labelEn: string; hint: string; hintEn: string }[]
+}
+
 /** Luật cộng XP (bảng xếp hạng Đồng Gà Tinh Anh, level, hạng Gà). */
 export interface XpRules {
   difficulty: { easy: number; medium: number; hard: number }
@@ -682,4 +871,169 @@ export interface LearnerProfileListQuery {
   q?: string
   status?: LearnerReviewStatus | ''
   user?: string
+}
+
+// ── Cấu hình thanh toán ──
+
+export type ChangePolicy = 'prorate' | 'reset'
+
+export interface BillingSettingsInput {
+  changePolicy: ChangePolicy
+  allowDowngrade: boolean
+  allowRenew: boolean
+  bankBin: string | null
+  bankName: string | null
+  bankAccountNo: string | null
+  bankAccountName: string | null
+  /** A-Z0-9 */
+  transferPrefix: string
+  supportText: string | null
+  supportTextEn: string | null
+}
+
+export interface BillingSettings extends BillingSettingsInput {
+  /** Chỉ đọc, từ PAYMENT_QR_TTL */
+  qrTtlSeconds: number
+  /** Chỉ đọc, từ PAYMENT_TEST_MODE */
+  testMode: boolean
+}
+
+// ── SePay ──
+
+export type SepayAuth = 'hmac' | 'apikey'
+
+export interface SepaySettings {
+  enabled: boolean
+  auth: SepayAuth
+  /** Khoá đã lưu hay chưa - giá trị không bao giờ trả về */
+  hasWebhookSecret: boolean
+  hasApiToken: boolean
+  /** Phút chấp nhận tiền về muộn sau khi đơn hết hạn */
+  lateMinutes: number
+  webhookUrl: string
+  /** Theo PAYMENT_TEST_MODE */
+  sandbox: boolean
+  canStoreSecrets: boolean
+  lastWebhookAt: string | null
+  lastRejectedAt: string | null
+  codeLength: number
+  missing: string[]
+}
+
+export interface SepaySettingsInput {
+  enabled: boolean
+  auth: SepayAuth
+  /** '' = giữ khoá đã lưu, null = xoá */
+  webhookSecret: string | null
+  apiToken: string | null
+  lateMinutes: number
+}
+
+export type BankTransactionStatus = 'matched' | 'review' | 'resolved'
+
+export interface BankTransaction {
+  id: string
+  createdAt: string
+  source: 'webhook' | 'api'
+  externalId: string | null
+  bankName: string | null
+  accountNumber: string
+  subAccount: string | null
+  amount: number
+  content: string
+  reference: string | null
+  transactedAt: string
+  testMode: boolean
+  status: BankTransactionStatus
+  reason: string | null
+  order: { id: string; code: string; amount: number; status: OrderStatus; planName: string; userName: string; userEmail: string } | null
+  note: string | null
+  handledBy: { id: string; fullName: string } | null
+  handledAt: string | null
+}
+
+export interface BankTransactionQuery {
+  page: number
+  pageSize: number
+  status?: BankTransactionStatus
+  search?: string
+  orderId?: string
+}
+
+// ── Lịch sử chỉnh sửa ──
+
+export type AuditAction = 'create' | 'update' | 'delete' | 'custom'
+
+export type AuditEntityType =
+  | 'case'
+  | 'taxonomy'
+  | 'skill'
+  | 'submission'
+  | 'competition'
+  | 'competition_suggestion'
+  | 'team_post'
+  | 'learner_profile'
+  | 'support_report'
+  | 'material'
+  | 'material_category'
+  | 'user'
+  | 'role'
+  | 'plan'
+  | 'billing_settings'
+  | 'bank_transaction'
+  | 'order'
+  | 'waitlist'
+  | 'approval_flow'
+  | 'xp_rules'
+  | 'team_match_settings'
+  | 'skill_settings'
+  | 'roadmap'
+  | 'season'
+  | 'ai_rubric'
+  | 'home_section'
+  | 'home_mentor'
+  | 'home_review'
+
+export interface AuditChange {
+  field: string
+  from: unknown
+  to: unknown
+  /** Chuỗi dài đã bị cắt khi ghi lịch sử */
+  truncated?: boolean
+}
+
+export interface AuditLog {
+  id: string
+  createdAt: string
+  actor: { id: string | null; fullName: string | null; email: string | null; roleCode: string | null } | null
+  action: AuditAction
+  /** Thao tác riêng, vd 'order.confirm' */
+  event: string | null
+  entityType: AuditEntityType
+  entityId: string
+  entityLabel: string | null
+  summary: string | null
+  changes: AuditChange[]
+  ip: string | null
+  userAgent: string | null
+  requestId: string | null
+}
+
+/** Người từng có dòng lịch sử và còn tài khoản */
+export interface AuditActor {
+  id: string
+  fullName: string
+  email: string
+}
+
+export interface AuditLogQuery {
+  page: number
+  pageSize: number
+  entityType?: AuditEntityType
+  entityId?: string
+  actorId?: string
+  action?: AuditAction
+  from?: string
+  to?: string
+  search?: string
 }

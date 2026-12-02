@@ -4,6 +4,7 @@ import type { AdminCase, CriterionInput } from '@/types'
 export const SUMMARY_MAX = 500
 export const CRITERIA_MIN = 1
 export const CRITERIA_MAX = 10
+export const DOCUMENTS_MAX = 10
 export const DEFAULT_MAX_ATTEMPTS = 3
 export const DEFAULT_EDIT_WINDOW = 30
 
@@ -35,6 +36,7 @@ export const caseSchema = z.object({
   company: z.string().trim().max(120, 'Tối đa 120 ký tự'),
   coverUrl: z.string().nullable(),
   pdf: z.object({ url: z.string(), name: z.string(), size: z.number().nullable() }).nullable(),
+  documents: z.array(z.object({ url: z.string(), name: z.string(), size: z.number() })).max(DOCUMENTS_MAX, `Tối đa ${DOCUMENTS_MAX} tài liệu`),
   difficulty: z.enum(['easy', 'medium', 'hard']),
   mode: z.enum(['individual', 'team', 'both']),
   estimatedMinutes: z
@@ -77,6 +79,7 @@ export const CASE_FIELDS = [
   'company',
   'coverUrl',
   'pdf',
+  'documents',
   'difficulty',
   'mode',
   'estimatedMinutes',
@@ -135,6 +138,7 @@ export const toCaseValues = (c: AdminCase | null, keep?: { content: string; solu
   company: c?.company ?? '',
   coverUrl: c?.coverUrl ?? null,
   pdf: c?.pdfUrl ? { url: c.pdfUrl, name: c.pdfName || 'de-bai.pdf', size: c.pdfSize } : null,
+  documents: c?.documents ?? [],
   difficulty: c?.difficulty ?? 'medium',
   mode: c?.mode ?? 'individual',
   estimatedMinutes: c?.estimatedMinutes ? String(c.estimatedMinutes) : '',

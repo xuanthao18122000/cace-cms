@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Search } from 'lucide-react'
+import { Search, X } from 'lucide-react'
+import { IconButton } from './Button'
 import { Skeleton } from './Display'
 import { Icon } from './Icon'
 import { EmptyState } from './Layout'
@@ -29,6 +30,8 @@ interface DataTableProps<T> {
   loading?: boolean
   skeletonRows?: number
   empty?: ReactNode
+  /** compact: dòng thấp hơn, cho bảng phụ trong card */
+  density?: 'comfortable' | 'compact'
 }
 
 function SkeletonCell({ kind }: { kind: Column<unknown>['skeleton'] }) {
@@ -56,13 +59,44 @@ export function DataTable<T>({
   loading,
   skeletonRows = 6,
   empty = 'Không có dữ liệu',
+  density = 'comfortable',
 }: DataTableProps<T>) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const initial = loading && rows.length === 0
-  if (!loading && rows.length === 0) return <EmptyState>{empty}</EmptyState>
+  const isEmpty = !loading && rows.length === 0
+
+  // Vừa khung: đầu bảng dính dưới topbar. Tràn ngang: cuộn trong khung, cột thao tác dính phải (xem data.css).
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    const table = wrap?.querySelector('table')
+    if (!wrap || !table) return
+    const measure = () => {
+      const scrolls = table.offsetWidth > wrap.offsetWidth + 1
+      wrap.classList.toggle('scrolls', scrolls)
+      wrap.classList.toggle('fits', !scrolls)
+      wrap.classList.toggle('at-end', wrap.scrollLeft + wrap.clientWidth >= table.offsetWidth - 2)
+    }
+    measure()
+    let frame = 0
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    })
+    ro.observe(wrap)
+    ro.observe(table)
+    wrap.addEventListener('scroll', measure, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      ro.disconnect()
+      wrap.removeEventListener('scroll', measure)
+    }
+  }, [isEmpty])
+
+  if (isEmpty) return <EmptyState>{empty}</EmptyState>
 
   return (
-    <div className={clsx('table-wrap', loading && !initial && 'loading-overlay')} aria-busy={loading || undefined}>
-      <table className="table">
+    <div ref={wrapRef} className="table-wrap" aria-busy={loading || undefined} data-loading={(loading && !initial) || undefined}>
+      <table className={clsx('table', density === 'compact' && 'compact')}>
         <thead>
           <tr>
             {columns.map((col) => (
@@ -88,6 +122,15 @@ export function DataTable<T>({
                   key={rowKey(row)}
                   className={clsx(onRowClick && 'clickable', isRowDimmed?.(row) && 'dimmed')}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          // Chỉ khi chính dòng đang focus, không phải nút bên trong
+                          if (e.key === 'Enter' && e.target === e.currentTarget) onRowClick(row)
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((col) => (
                     <td key={col.key} className={clsx(col.main && 'col-main', col.hideOnMobile && 'hide-mobile', col.className)}>
@@ -130,6 +173,7 @@ export function SearchBox({
     <label className="search-box">
       <Icon icon={Search} />
       <input type="search" placeholder={placeholder} aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && <IconButton plain icon={X} label="Xoá từ khoá" onClick={() => onChange('')} />}
     </label>
   )
 }

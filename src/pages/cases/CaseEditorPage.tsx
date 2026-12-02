@@ -7,6 +7,7 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpenText, Check, ExternalLink, FileText, Image as ImageIcon, Lightbulb, SearchX, Send, Tags, Timer, Trash2 } from 'lucide-react'
 import { ApiError, caseApi, errorMessage } from '@/api'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Button,
   Card,
@@ -15,7 +16,6 @@ import {
   CollapsibleCard,
   ErrorState,
   Field,
-  FormRow,
   Input,
   LinkButton,
   Loading,
@@ -48,18 +48,23 @@ import {
   toCriteriaInput,
   type CaseFormValues,
 } from './caseForm'
+import { CASE_KIND, type CaseKind, kindOf } from './caseKind'
 import { CASE_MODE_LABEL, DIFFICULTY_OPTIONS, STATUS_LABEL } from './caseLabels'
+import { CaseDocuments } from './CaseDocuments'
 import { CoverUpload } from './CoverUpload'
 import { CaseSkillsCard } from './CaseSkillsCard'
 import { CriteriaEditor } from './CriteriaEditor'
+import { CaseAiRubric, CaseAiSyncCard } from './CaseAiCards'
+import { useAiGradingOn } from './useAiGradingOn'
 import { PdfUpload } from './PdfUpload'
 import { useCaseActions } from './useCaseActions'
 
 const MODE_SELECT: SelectOption[] = [
-  { value: 'individual', label: CASE_MODE_LABEL.individual, description: 'Mỗi người tự giải' },
-  { value: 'team', label: CASE_MODE_LABEL.team, description: 'Giải theo nhóm Đồng Gà' },
-  { value: 'both', label: CASE_MODE_LABEL.both, description: 'Giải cá nhân hoặc theo nhóm đều được' },
+  { value: 'individual', label: CASE_MODE_LABEL.individual, description: 'Người học tự chọn ở mục Giải bài cá nhân' },
+  { value: 'team', label: CASE_MODE_LABEL.team, description: 'Hệ thống bốc cho nhóm vừa ghép' },
 ]
+/** Chỉ hiện cho case cũ đang để "cả hai" */
+const MODE_LEGACY: SelectOption = { value: 'both', label: CASE_MODE_LABEL.both, description: 'Hiện ở cả hai mục, nên chọn lại một loại' }
 
 const EMPTY_MESSAGE = 'Cần nội dung đề hoặc file PDF trước khi xuất bản'
 const CRITERIA_CODES = new Set(['CACE_CRITERIA_INVALID', 'CACE_CRITERIA_LOCKED'])
@@ -72,7 +77,7 @@ const STATUS_SELECT: SelectOption[] = [
   { value: 'hidden', label: STATUS_LABEL.hidden, description: 'Gỡ khỏi web, giữ nguyên dữ liệu' },
 ]
 
-export function CaseEditorPage() {
+export function CaseEditorPage({ kind }: { kind: CaseKind }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const detail = useQuery({ queryKey: queryKeys.case(id ?? ''), queryFn: () => caseApi.get(id ?? ''), enabled: Boolean(id) })
@@ -90,8 +95,8 @@ export function CaseEditorPage() {
             title="Không tìm thấy case"
             message="Case có thể đã bị xoá."
             actions={
-              <Button icon={ArrowLeft} onClick={() => navigate('/cases')}>
-                Về trang Rèn luyện
+              <Button icon={ArrowLeft} onClick={() => navigate(CASE_KIND[kind].path)}>
+                Về danh sách
               </Button>
             }
           />
@@ -102,7 +107,7 @@ export function CaseEditorPage() {
     )
   }
   // Gắn key theo id: tạo xong chuyển sang /cases/:id thì form nạp lại từ dữ liệu máy chủ
-  return <CaseForm key={id ?? 'new'} item={detail.data ?? null} />
+  return <CaseForm key={id ?? 'new'} item={detail.data ?? null} kind={kindOf(detail.data?.mode, kind)} />
 }
 
 /** Lựa chọn danh mục: mục đang dùng + mục đang ẩn mà case đã gắn */
@@ -110,19 +115,22 @@ function useTaxonomyOptions(type: TaxonomyType, current: TaxonomyRef | null | un
   const list = useTaxonomiesQuery(type).data ?? []
   const options: SelectOption[] = [{ value: '', label: 'Không chọn' }]
   for (const t of list) {
-    if (t.isActive || t.id === current?.id) options.push({ value: t.id, label: t.name, description: t.isActive ? undefined : 'Đang ẩn' })
+    if (t.isActive || t.id === current?.id) options.push({ value: t.id, label: t.name, description: t.isActive ? (t.code ? `Mã AI: ${t.code}` : undefined) : 'Đang ẩn' })
   }
   if (current && !list.some((t) => t.id === current.id)) options.push({ value: current.id, label: current.name })
   return options
 }
 
-function CaseForm({ item }: { item: AdminCase | null }) {
+function CaseForm({ item, kind }: { item: AdminCase | null; kind: CaseKind }) {
+  const K = CASE_KIND[kind]
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const isNew = item === null
   // Đã có bài nộp: tiêu chí chỉ xem, không gửi lên
   const criteriaLocked = (item?.submissionCount ?? 0) > 0
+  // Bật AI chấm: tiêu chí = rubric AI của lĩnh vực (chỉ xem)
+  const aiGrading = useAiGradingOn()
   const [criteriaError, setCriteriaError] = useState<string | null>(null)
   // Cho phép rời trang không hỏi (vừa tạo xong, vừa xoá)
   const allowLeave = useRef(false)
@@ -137,7 +145,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
     getValues,
     getFieldState,
     formState: { errors, isDirty },
-  } = useForm<FormValues>({ resolver: zodResolver(caseSchema), defaultValues: toCaseValues(item) })
+  } = useForm<FormValues>({ resolver: zodResolver(caseSchema), defaultValues: item ? toCaseValues(item) : { ...toCaseValues(null), mode: kind } })
 
   const [summary, status, slug, unlimitedAttempts] = useWatch({ control, name: ['summary', 'status', 'slug', 'unlimitedAttempts'] })
 
@@ -148,7 +156,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
   const { actions, dialogs } = useCaseActions({
     onDeleted: () => {
       allowLeave.current = true
-      navigate('/cases', { replace: true })
+      navigate(K.path, { replace: true })
     },
   })
 
@@ -163,6 +171,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
         pdfUrl: v.pdf?.url ?? null,
         pdfName: v.pdf?.name ?? null,
         pdfSize: v.pdf?.size ?? null,
+        documents: v.documents,
         difficulty: v.difficulty,
         mode: v.mode,
         estimatedMinutes: v.estimatedMinutes ? Number(v.estimatedMinutes) : null,
@@ -197,10 +206,13 @@ function CaseForm({ item }: { item: AdminCase | null }) {
       toast.success(isNew ? `Đã tạo case ${saved.title}` : 'Đã lưu thay đổi')
       if (isNew) {
         allowLeave.current = true
-        navigate(`/cases/${saved.id}`, { replace: true })
+        navigate(`${K.path}/${saved.id}`, { replace: true })
       }
     },
     onError: (err) => {
+      // Lỗi từng tài liệu (vd documents.0.url) gắn vào cả danh sách
+      const docError = err instanceof ApiError ? Object.entries(err.fieldErrors).find(([k]) => k.startsWith('documents.'))?.[1] : undefined
+      if (docError) setError('documents', { type: 'server', message: docError })
       if (err instanceof ApiError && err.code === 'CACE_CASE_EMPTY') return toast.error(EMPTY_MESSAGE)
       if (err instanceof ApiError && (CRITERIA_CODES.has(err.code) || Object.keys(err.fieldErrors).some((k) => k.startsWith('criteria')))) {
         // Lỗi theo từng ô (vd criteria.0.name) gắn thẳng vào ô đó
@@ -215,7 +227,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
         applyServerErrors(err, setError, CASE_FIELDS, CASE_SERVER_ALIAS)
         return
       }
-      if (!applyServerErrors(err, setError, CASE_FIELDS, CASE_SERVER_ALIAS)) toast.error(errorMessage(err))
+      if (!applyServerErrors(err, setError, CASE_FIELDS, CASE_SERVER_ALIAS)) toast.error(docError ?? errorMessage(err))
     },
   })
 
@@ -269,6 +281,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
   const busy = mutation.isPending
   const savedPublished = item?.status === 'published'
   const summaryLength = summary.trim().length
+  const documentsError = errors.documents?.message ?? errors.documents?.root?.message
   const slugField = register('slug')
 
   const saveInfo = isDirty ? (
@@ -290,7 +303,7 @@ function CaseForm({ item }: { item: AdminCase | null }) {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Nội dung' }, { label: 'Rèn luyện', to: '/cases' }]}
+        crumbs={[{ label: 'Nội dung' }, { label: K.title, to: K.path }]}
         title={
           isNew ? (
             'Thêm case'
@@ -302,10 +315,15 @@ function CaseForm({ item }: { item: AdminCase | null }) {
         }
         subtitle={isNew ? 'Soạn đề, phân loại và xuất bản lên mục Rèn luyện' : <span className="mono">/ren-luyen/{item.slug}</span>}
         actions={
-          savedPublished && (
-            <Button icon={ExternalLink} onClick={() => actions.openOnWeb(item)}>
-              Xem trên web
-            </Button>
+          item && (
+            <>
+              <HistoryButton entityType="case" entityId={item.id} label={item.title} />
+              {savedPublished && (
+                <Button icon={ExternalLink} onClick={() => actions.openOnWeb(item)}>
+                  Xem trên web
+                </Button>
+              )}
+            </>
           )
         }
       />
@@ -390,18 +408,38 @@ function CaseForm({ item }: { item: AdminCase | null }) {
               />
               {errors.pdf && <div className="field-error">{errors.pdf.message}</div>}
             </div>
+            <div className="content-pdf">
+              <div className="content-pdf-label">Tài liệu đính kèm</div>
+              <Controller
+                control={control}
+                name="documents"
+                render={({ field }) => (
+                  <CaseDocuments
+                    value={field.value}
+                    onChange={field.onChange}
+                    onAdd={(doc) => field.onChange([...getValues('documents'), doc])}
+                    disabled={busy}
+                  />
+                )}
+              />
+              {documentsError ? <div className="field-error">{documentsError}</div> : <div className="field-hint">Người học chỉ xem được trong web.</div>}
+            </div>
           </Card>
 
-          <CriteriaEditor
-            control={control}
-            register={register}
-            setValue={setValue}
-            errors={errors}
-            locked={criteriaLocked}
-            savedCriteria={toCaseValues(item).criteria}
-            serverError={criteriaError}
-            disabled={busy}
-          />
+          {aiGrading ? (
+            <CaseAiRubric control={control} />
+          ) : (
+            <CriteriaEditor
+              control={control}
+              register={register}
+              setValue={setValue}
+              errors={errors}
+              locked={criteriaLocked}
+              savedCriteria={toCaseValues(item).criteria}
+              serverError={criteriaError}
+              disabled={busy}
+            />
+          )}
 
           <CollapsibleCard
             icon={Lightbulb}
@@ -467,8 +505,8 @@ function CaseForm({ item }: { item: AdminCase | null }) {
                 <Switch
                   checked={field.value}
                   onChange={field.onChange}
-                  label="Miễn phí (freemium)"
-                  description="Người chưa có Premium vẫn xem và giải được. Nên giữ 3 case miễn phí cho mỗi mức độ."
+                  label="Miễn phí"
+                  description="Case được bật miễn phí thì người chưa có gói trả phí cũng giải được."
                 />
               )}
             />
@@ -542,33 +580,47 @@ function CaseForm({ item }: { item: AdminCase | null }) {
                 render={({ field }) => <Segmented options={DIFFICULTY_OPTIONS} value={field.value} onChange={field.onChange} />}
               />
             </Field>
-            <Field label="Hình thức giải" htmlFor="c-mode" error={errors.mode?.message} hint="Dùng cho bộ lọc Hình thức ở trang Rèn luyện">
-              <Controller
-                control={control}
-                name="mode"
-                render={({ field }) => <Select id="c-mode" value={field.value} onChange={field.onChange} options={MODE_SELECT} />}
-              />
-            </Field>
-            <FormRow>
-              <Field label="Thời gian làm" htmlFor="c-minutes" error={errors.estimatedMinutes?.message}>
-                <Input
-                  id="c-minutes"
-                  type="number"
-                  inputMode="numeric"
-                  min={5}
-                  max={600}
-                  step={5}
-                  suffix="phút"
-                  placeholder="60"
-                  invalid={Boolean(errors.estimatedMinutes)}
-                  {...register('estimatedMinutes')}
+            {!isNew && (
+              <Field label="Loại case" htmlFor="c-mode" error={errors.mode?.message} hint="Đổi loại thì case chuyển sang mục tương ứng">
+                <Controller
+                  control={control}
+                  name="mode"
+                  render={({ field }) => (
+                    <Select
+                      id="c-mode"
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={field.value === 'both' || item?.mode === 'both' ? [...MODE_SELECT, MODE_LEGACY] : MODE_SELECT}
+                    />
+                  )}
                 />
               </Field>
-              <Field label="Công ty" htmlFor="c-company" error={errors.company?.message}>
-                <Input id="c-company" placeholder="Vd: VinFast" invalid={Boolean(errors.company)} {...register('company')} />
-              </Field>
-            </FormRow>
+            )}
+            <Field
+              label="Thời gian làm"
+              htmlFor="c-minutes"
+              error={errors.estimatedMinutes?.message}
+              hint="Đồng hồ đếm ngược: hết giờ người học phải nộp. Để trống = không tính giờ."
+            >
+              <Input
+                id="c-minutes"
+                type="number"
+                inputMode="numeric"
+                min={5}
+                max={600}
+                step={5}
+                suffix="phút"
+                placeholder="Không tính giờ"
+                invalid={Boolean(errors.estimatedMinutes)}
+                {...register('estimatedMinutes')}
+              />
+            </Field>
+            <Field label="Công ty" htmlFor="c-company" error={errors.company?.message}>
+              <Input id="c-company" placeholder="Vd: VinFast" invalid={Boolean(errors.company)} {...register('company')} />
+            </Field>
           </Card>
+
+          {item && <CaseAiSyncCard item={item} />}
 
           <CaseSkillsCard caseId={item?.id ?? null} />
 

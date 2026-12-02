@@ -99,7 +99,8 @@ export function EditorToolbar({ editor, disabled }: { editor: Editor; disabled?:
   })
 
   const upload = useMutation({
-    mutationFn: (file: File) => uploadApi.image(file),
+    // Ảnh trong nội dung (có thể thuộc phần Premium) → tên ngẫu nhiên để không đoán được
+    mutationFn: (file: File) => uploadApi.image(file, true),
     onSuccess: (res, file) => {
       editor.chain().focus().setImage({ src: res.url, alt: file.name.replace(/\.[^.]+$/, '') }).run()
     },

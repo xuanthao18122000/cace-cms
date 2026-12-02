@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, Crown, ShieldOff } from 'lucide-react'
+import { CalendarPlus, Crown, Infinity as InfinityIcon, ShieldOff } from 'lucide-react'
 import { errorMessage, userApi } from '@/api'
-import { Badge, Button, Card, ConfirmDialog, DateTimePicker, Dialog, Field, KeyValueGrid } from '@/components/ui'
+import { Badge, Button, Card, ConfirmDialog, DateTimePicker, Dialog, Field, KeyValueGrid, Select, type SelectOption } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
+import { usePlansQuery } from '@/hooks/queries'
 import { queryKeys } from '@/lib/queryClient'
 import type { User } from '@/types'
 import { formatDateTime, formatRelative } from '@/utils/format'
+import { planPriceLine } from '../plans/planLabels'
 
 const DAY_OPTIONS = [30, 90, 365] as const
 const DAY_MS = 86_400_000
@@ -18,10 +20,24 @@ export function PremiumCard({ user }: { user: User }) {
   const [picking, setPicking] = useState(false)
   const [until, setUntil] = useState('')
   const [revoking, setRevoking] = useState(false)
+  // '' = không gửi planId (giữ gói hiện tại; chưa có gói thì mở mọi quyền như Premium cấp tay kiểu cũ)
+  const [planId, setPlanId] = useState('')
+  const plans = usePlansQuery()
+  // Chỉ gán được gói trả phí (không phải gói mặc định)
+  const paidPlans = (plans.data ?? []).filter((p) => !p.isDefault)
+  const planOptions: SelectOption[] = [
+    { value: '', label: user.plan ? `Giữ gói hiện tại (${user.plan.name})` : 'Không gắn gói - mở mọi quyền' },
+    ...paidPlans.map((p) => ({
+      value: p.id,
+      label: p.name,
+      description: [planPriceLine(p), !p.isActive && 'đang tắt'].filter(Boolean).join(' · '),
+    })),
+  ]
   // Mốc "bây giờ" cố định cho lần hiển thị (tránh gọi Date.now() trong render)
   const [now] = useState(() => Date.now())
 
   const active = !!user.isPremium
+  const lifetime = active && !!user.premiumLifetime
   const expiry = user.premiumUntil ?? null
   const expired = !active && !!expiry
   const daysLeft = active && expiry ? Math.max(1, Math.ceil((new Date(expiry).getTime() - now) / DAY_MS)) : 0
@@ -33,11 +49,18 @@ export function PremiumCard({ user }: { user: User }) {
   }
 
   const grant = useMutation({
-    mutationFn: (input: { days: number } | { until: string }) => userApi.grantPremium(user.id, input),
+    mutationFn: (input: { days: number } | { until: string } | { lifetime: true }) => userApi.grantPremium(user.id, planId ? { ...input, planId } : input),
     onSuccess: (saved) => {
       setPicking(false)
       setUntil('')
-      done(saved, `Đã cấp Premium cho ${saved.fullName} tới ${saved.premiumUntil ? formatDateTime(saved.premiumUntil) : ''}`)
+      setPlanId('')
+      const what = saved.plan ? `gói ${saved.plan.name}` : 'Premium'
+      done(
+        saved,
+        saved.premiumLifetime
+          ? `Đã cấp ${what} trọn đời cho ${saved.fullName}`
+          : `Đã cấp ${what} cho ${saved.fullName} tới ${saved.premiumUntil ? formatDateTime(saved.premiumUntil) : ''}`,
+      )
     },
     onError: (err) => toast.error(errorMessage(err)),
   })
@@ -64,14 +87,18 @@ export function PremiumCard({ user }: { user: User }) {
     <Card
       icon={Crown}
       title="Gói Premium"
-      subtitle={active ? 'Cấp thêm ngày sẽ cộng nối tiếp hạn hiện tại' : 'Freemium chỉ xem được 3 case miễn phí mỗi mức độ'}
+      subtitle={lifetime ? 'Đang dùng trọn đời - cấp theo ngày sẽ đổi sang gói có thời hạn' : active ? 'Cấp thêm ngày sẽ cộng nối tiếp hạn hiện tại' : 'Chưa có gói trả phí: chỉ giải được case được đánh dấu miễn phí'}
     >
       <KeyValueGrid
-        columns={2}
+        columns={3}
         items={[
           {
             label: 'Trạng thái',
-            value: active ? (
+            value: lifetime ? (
+              <Badge tone="yellow" icon={Crown}>
+                Premium · trọn đời
+              </Badge>
+            ) : active ? (
               <Badge tone="yellow" icon={Crown}>
                 Premium · còn {daysLeft} ngày
               </Badge>
@@ -82,12 +109,38 @@ export function PremiumCard({ user }: { user: User }) {
             ),
           },
           {
+            label: 'Gói',
+            value: user.plan ? (
+              <b>{user.plan.name}</b>
+            ) : active ? (
+              <span title="Cấp tay không gắn gói: mở mọi quyền">Cấp tay · mọi quyền</span>
+            ) : (
+              <span className="mo">Gói mặc định</span>
+            ),
+          },
+          {
             label: 'Hết hạn',
-            value: expiry ? `${formatDateTime(expiry)} · ${formatRelative(expiry)}` : <span className="mo">Chưa có</span>,
+            value: lifetime ? 'Trọn đời' : expiry ? `${formatDateTime(expiry)} · ${formatRelative(expiry)}` : <span className="mo">Chưa có</span>,
           },
         ]}
       />
-      <div className="row" style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 16, maxWidth: 420 }}>
+        <Field
+          label="Gói khi cấp"
+          htmlFor="premium-plan"
+          hint={user.plan ? 'Chọn gói khác để đổi bộ quyền của người dùng' : 'Gán gói để người dùng chỉ có quyền của gói đó'}
+        >
+          <Select
+            id="premium-plan"
+            value={planId}
+            onChange={setPlanId}
+            options={planOptions}
+            disabled={plans.isPending || grant.isPending}
+            placeholder={plans.isPending ? 'Đang tải gói…' : 'Chọn gói'}
+          />
+        </Field>
+      </div>
+      <div className="row" style={{ marginTop: 4 }}>
         {DAY_OPTIONS.map((days) => (
           <Button
             key={days}
@@ -102,6 +155,14 @@ export function PremiumCard({ user }: { user: User }) {
         ))}
         <Button disabled={grant.isPending || revoke.isPending} onClick={() => setPicking(true)}>
           Chọn ngày…
+        </Button>
+        <Button
+          icon={InfinityIcon}
+          loading={grant.isPending && !!grant.variables && 'lifetime' in grant.variables}
+          disabled={grant.isPending || revoke.isPending || lifetime}
+          onClick={() => grant.mutate({ lifetime: true })}
+        >
+          Cấp trọn đời
         </Button>
         {active && (
           <Button icon={ShieldOff} variant="danger-outline" disabled={grant.isPending} onClick={() => setRevoking(true)}>

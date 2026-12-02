@@ -2,17 +2,20 @@ import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Download, SearchX, Trash2 } from 'lucide-react'
 import { errorMessage, waitlistApi, type CoachWaitlistEntry, type CoachWaitlistQuery } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Badge,
   Button,
   Card,
   ConfirmDialog,
   DataTable,
+  Drawer,
   EmptyHero,
   EntityCell,
   ErrorState,
   FilterBar,
   IconButton,
+  KeyValueGrid,
   PageHeader,
   Pagination,
   ResultCount,
@@ -34,6 +37,7 @@ export function CoachWaitlistPage() {
   const [search, setSearch] = useState('')
   const [pageSize, setPageSize] = useState(20)
   const [removing, setRemoving] = useState<CoachWaitlistEntry | null>(null)
+  const [viewing, setViewing] = useState<CoachWaitlistEntry | null>(null)
   const [exporting, setExporting] = useState(false)
   const debouncedSearch = useDebounce(search.trim(), 350)
 
@@ -157,12 +161,48 @@ export function CoachWaitlistPage() {
           )
         ) : (
           <>
-            <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} loading={list.isFetching} />
+            <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} loading={list.isFetching} onRowClick={setViewing} />
             {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />}
           </>
         )}
       </Card>
 
+      {viewing && (
+        <Drawer
+          open
+          title={viewing.name || viewing.email}
+          subtitle={viewing.isRegistered ? <Badge tone="green">Đã có tài khoản</Badge> : <Badge tone="gray">Chưa có tài khoản</Badge>}
+          onClose={() => setViewing(null)}
+          footerLeft={<HistoryButton entityType="waitlist" entityId={viewing.id} label={viewing.email} />}
+          footer={
+            <Button
+              variant="danger-outline"
+              icon={Trash2}
+              onClick={() => {
+                setViewing(null)
+                setRemoving(viewing)
+              }}
+            >
+              Xoá khỏi danh sách
+            </Button>
+          }
+        >
+          <KeyValueGrid
+            columns={2}
+            items={[
+              { label: 'Email', value: <a href={`mailto:${viewing.email}`}>{viewing.email}</a> },
+              { label: 'Trường', value: viewing.school || '-' },
+              { label: 'Đăng ký lúc', value: formatDateTime(viewing.createdAt) },
+            ]}
+          />
+          <div className="mt16">
+            <div className="form-card-title">Ghi chú</div>
+            <p className="proposal-note" style={{ whiteSpace: 'pre-wrap' }}>
+              {viewing.note || 'Không có ghi chú'}
+            </p>
+          </div>
+        </Drawer>
+      )}
       <ConfirmDialog
         open={removing !== null}
         title="Xoá khỏi danh sách chờ?"

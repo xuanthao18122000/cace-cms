@@ -41,7 +41,17 @@ const CODE_MESSAGES: Record<string, string> = {
   CACE_CRITERIA_INVALID: 'Tiêu chí chấm không hợp lệ: 1–10 tiêu chí, tổng trọng số bằng 100',
   CACE_CRITERIA_LOCKED: 'Case đã có bài nộp, không đổi được tiêu chí chấm',
   CACE_CASE_HAS_SUBMISSIONS: 'Case đã có bài làm - hãy ẩn case thay vì xoá',
+  CACE_PLAN_CODE_TAKEN: 'Mã gói đã tồn tại',
+  CACE_PLAN_RULE: 'Gói chưa đúng quy tắc giá hoặc đang được sử dụng',
+  CACE_ORDER_EXPIRED: 'Đơn hàng đã hết hạn thanh toán',
+  CACE_ORDER_STATE: 'Trạng thái đơn hàng đã đổi, không thực hiện được thao tác này',
   CACE_SUBMISSION_LOCKED: 'Người học vẫn còn được rút bài - chưa chấm được',
+  CACE_VALIDATION_FAILED: 'Dữ liệu chưa hợp lệ, kiểm tra lại các ô được đánh dấu',
+  CACE_AI_DISABLED: 'Chấm bài AI chưa được bật trên máy chủ',
+  CACE_AI_UNAVAILABLE: 'Không kết nối được dịch vụ AI, vui lòng thử lại sau',
+  CACE_AI_REJECTED: 'Dịch vụ AI từ chối dữ liệu - xem lỗi ở từng ô',
+  CACE_AI_CONFLICT: 'Trạng thái bên AI đã đổi (bài đã được người khác nhận hoặc không còn chờ)',
+  CACE_AI_GRADING_ACTIVE: 'Bài này do AI chấm - mentor chấm lại trong mục Duyệt bài AI',
 }
 
 /** Mã lỗi luôn dùng câu chuẩn của CMS thay cho message máy chủ */
@@ -55,6 +65,7 @@ export const CODE_FIELDS: Record<string, string> = {
   CACE_PASSWORD_WEAK: 'password',
   CACE_TAXONOMY_TAKEN: 'name',
   CACE_CASE_SLUG_TAKEN: 'slug',
+  CACE_PLAN_CODE_TAKEN: 'code',
 }
 
 export function messageForCode(code: string): string | undefined {

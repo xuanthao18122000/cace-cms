@@ -1,3 +1,4 @@
+import { OnlineStatus } from '@/components/OnlineStatus'
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -103,6 +104,7 @@ export function UsersPage() {
     { key: 'role', header: 'Vai trò', skeleton: 'badge', render: (u) => <RoleBadge role={u.role} /> },
     { key: 'status', header: 'Trạng thái', skeleton: 'badge', render: (u) => <StatusBadge status={u.status} /> },
     { key: 'verified', header: 'Email', hideOnMobile: true, skeleton: 'badge', render: (u) => <VerifiedBadge verified={u.emailVerified} /> },
+    { key: 'seen', header: 'Hoạt động', className: 'nowrap', render: (u) => <OnlineStatus online={u.online} lastSeenAt={u.lastSeenAt} /> },
     {
       key: 'login',
       header: 'Đăng nhập gần nhất',

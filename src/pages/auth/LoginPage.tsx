@@ -47,7 +47,6 @@ export function LoginPage() {
 
   return (
     <AuthShell>
-      <div className="auth-hello">Chào mừng trở lại</div>
       <h1>Đăng nhập quản trị</h1>
       <p className="auth-sub">Dành cho đội ngũ vận hành và mentor của CACE.</p>
 
@@ -81,10 +80,9 @@ export function LoginPage() {
           />
         </Field>
         <div className="auth-row">
-          <span />
           <Link to="/forgot-password">Quên mật khẩu?</Link>
         </div>
-        <Button variant="primary" type="submit" block icon={LogIn} loading={isSubmitting} className="auth-submit">
+        <Button variant="primary" type="submit" block size="lg" icon={LogIn} loading={isSubmitting} className="auth-submit">
           {isSubmitting ? 'Đang đăng nhập' : 'Đăng nhập'}
         </Button>
       </form>

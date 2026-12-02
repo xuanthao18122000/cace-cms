@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { BadgeCheck, CircleX, Ellipsis, EyeOff, Pencil, Send, Star, StarOff, Trash2 } from 'lucide-react'
+import { HistoryMenuItem } from '@/components/history/HistoryButton'
 import { DropdownMenu, IconButton, MenuDivider, MenuItem } from '@/components/ui'
 import type { AdminCompetition } from '@/types'
 import { isReviewStatus } from './competitionLabels'
@@ -36,6 +37,7 @@ export function CompetitionRowMenu({ item, actions }: { item: AdminCompetition; 
       <MenuItem icon={item.isFeatured ? StarOff : Star} onSelect={() => actions.toggleFeatured(item)}>
         {item.isFeatured ? 'Bỏ nổi bật' : 'Đánh dấu nổi bật'}
       </MenuItem>
+      <HistoryMenuItem entityType="competition" entityId={item.id} label={item.name} />
       <MenuDivider />
       <MenuItem icon={Trash2} danger onSelect={() => actions.askDelete(item)}>
         Xoá

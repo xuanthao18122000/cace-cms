@@ -1,86 +1,194 @@
 /*
  * Design tokens CACE CMS. Mọi màu, bo góc, bóng đổ lấy từ đây; component không tự đặt mã màu.
+ * Nền tối chỉ đổi token (xem cuối file). Quy ước: DESIGN.md
  */
 :root {
-  /* Màu thương hiệu CACE theo brand guideline: Vivid Blue Violet #0038E6 (giống cace-web) */
-  --primary-50: #eef3ff;
-  --primary-100: #dce6ff;
-  --primary-200: #bccdff;
-  --primary-300: #8eabff;
-  --primary-500: #2a58f2;
-  --primary-600: #0038e6;
-  --primary-700: #002ec0;
-  --primary-800: #00279a;
+  color-scheme: light;
 
-  --accent: var(--primary-600);
-  --accent-hover: var(--primary-700);
-  --accent-ink: var(--primary-700);
-  --soft: var(--primary-50);
-  --soft-2: #f5f8ff;
-  --g-accent: var(--primary-600);
-  --g-accent-hover: var(--primary-700);
-  /* Nút chính: bóng màu mềm kiểu chodev */
-  --sh-accent: 0 8px 18px -10px rgb(0 56 230 / 0.9);
-  --g-brand-panel: radial-gradient(120% 90% at 0% 0%, #2a58f2 0%, #0038e6 45%, #04044a 100%);
+  /* Thang thương hiệu CACE Royal #215bee */
+  --primary-50: #eff4ff;
+  --primary-100: #dfe8fe;
+  --primary-200: #c0d2fd;
+  --primary-300: #93b3fa;
+  --primary-500: #3a70f1;
+  --primary-600: #215bee;
+  --primary-700: #1746c9;
+
+  --accent: #215bee;
+  --accent-ink: #1746c9;
+  --accent-solid: #215bee;
+  --accent-solid-hover: #1746c9;
+  --on-accent: #ffffff;
+  --soft: #eff4ff;
+  --nav-active: #ebf1fe;
 
   /* Chữ */
-  --ink: #111a33;
-  --text: #283149;
-  --muted: #667085;
-  --faint: #9aa3b5;
+  --ink: #17202e;
+  --text: #2f3a4a;
+  --muted: #586478;
+  --faint: #667285;
 
   /* Đường kẻ, ô nhập */
-  --line: #e4e9f5;
-  --line-2: #eef2f9;
-  --line-soft: #e4e9f5;
-  --field: #dbe2ef;
-  --field-hover: var(--primary-200);
-  --btn-border: #e4e9f5;
+  --line: #e2e7ee;
+  --line-2: #edf0f4;
+  --field: #d2d9e3;
+  --field-hover: #aeb9c8;
+  --btn-border: #d8dee7;
 
   /* Nền */
-  --bg: #f6f8fc;
+  --bg: #f4f6f9;
   --card: #ffffff;
-  --row-hover: #f7f9ff;
-  --row-selected: var(--primary-50);
-  --head-bg: #fafbfe;
-  --kv-bg: #f6f8fc;
+  --card-2: #f8f9fb;
+  --kv-bg: #f8f9fb;
+  --pop: #ffffff;
+  --head-bg: #f8f9fb;
+  --row-hover: #f7f9fc;
+  --row-selected: #eff4ff;
+  --hover: #f0f2f6;
+  --track: #eef1f5;
+  --thumb: #ffffff;
+  --topbar-bg: rgb(255 255 255 / 0.92);
+  --overlay: rgb(14 20 30 / 0.5);
+  --veil: rgb(255 255 255 / 0.72);
 
-  /* Trạng thái: chữ + nền */
-  --green: #188537;
-  --green-bg: #e9f7ee;
-  --green-dot: #22c55e;
-  --yellow: #8a6d00;
-  --yellow-bg: #fdf3cb;
-  --red: #c53030;
-  --red-bg: #fdecec;
-  --blue: #0b74c4;
-  --blue-bg: #e3f2fd;
-  --orange: #b45f06;
-  --orange-bg: #fce8d5;
-  --purple: #6941c6;
-  --purple-bg: #f1ecfd;
-  --gray: #5f6675;
-  --gray-bg: #f0f2f5;
+  /* Trạng thái: chữ + nền + màu đặc */
+  --green: #14703a;
+  --green-bg: #e3f5ea;
+  --green-dot: #1f9d55;
+  --yellow: #7d5a00;
+  --yellow-bg: #fdf1cf;
+  --star: #d99a00;
+  --red: #c02a2a;
+  --red-bg: #fdeaea;
+  --red-line: #f1c4c4;
+  --red-solid: #c93131;
+  --red-solid-hover: #a92424;
+  --on-red: #ffffff;
+  --blue: #0a66a8;
+  --blue-bg: #e2f0fb;
+  --orange: #9a4f05;
+  --orange-bg: #fdebd9;
+  --purple: #6038bd;
+  --purple-bg: #f0ebfd;
+  --gray: #525d6e;
+  --gray-bg: #eef1f5;
+  --solid-green: #14703a;
+  --on-solid: #ffffff;
 
   /* Thanh số liệu */
-  --chart-track: #e6eaf3;
+  --chart-track: #e7ebf1;
+
+  /* Bảng thương hiệu ở trang đăng nhập: cùng màu ở cả hai chế độ */
+  --brand-panel: #1c50d8;
+  --brand-panel-line: rgb(255 255 255 / 0.16);
+  --on-brand: #ffffff;
+  --on-brand-2: #dbe5ff;
+
+  /* Chữ */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Kích thước */
-  --r: 16px;
-  --r-s: 12px;
-  --sidebar-w: 256px;
-  --sidebar-w-collapsed: 76px;
-  --topbar-h: 64px;
+  --r-xs: 4px;
+  --r-s: 6px;
+  --r: 8px;
+  --r-full: 9999px;
+  --h: 36px;
+  --h-sm: 32px;
+  --h-lg: 40px;
+  --card-pad: 16px;
+  --page-x: 24px;
+  --sidebar-w: 260px;
+  --sidebar-w-collapsed: 72px;
+  --topbar-h: 60px;
 
-  /* Bóng */
-  /* Panel trắng: viền mảnh + bóng rất nhẹ */
-  --sh-card: 0 1px 2px rgb(16 24 40 / 0.04);
-  --sh-card-hover: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(0 56 230 / 0.18);
-  --sh-pop: 0 12px 40px rgba(17, 26, 51, 0.16);
-  --sh-btn: 0 1px 2px rgb(16 24 40 / 0.04);
-  --ring: 0 0 0 4px var(--primary-100);
-  --overlay: rgba(17, 26, 51, 0.36);
+  /* Bóng, focus */
+  --sh-btn: 0 1px 2px rgb(23 32 46 / 0.05);
+  --sh-bar: 0 4px 16px rgb(23 32 46 / 0.1);
+  --sh-pop: 0 0 1px rgb(23 32 46 / 0.2), 0 10px 28px rgb(23 32 46 / 0.14);
+  --sh-stick: -8px 0 12px -10px rgb(23 32 46 / 0.25);
+  --ring-color: rgb(33 91 238 / 0.26);
+  --ring: 0 0 0 3px var(--ring-color);
+  --ring-red: 0 0 0 3px rgb(201 49 49 / 0.2);
+}
 
-  --font: 'Quicksand', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --primary-50: #17233f;
+  --primary-100: #1e2e54;
+  --primary-200: #34508f;
+  --primary-300: #4a6cbd;
+  --primary-500: #5f8bff;
+  --primary-600: #7ea2ff;
+  --primary-700: #a4bfff;
+
+  --accent: #82a6ff;
+  --accent-ink: #a4bfff;
+  --accent-solid: #215bee;
+  --accent-solid-hover: #3267ef;
+  --soft: #17233f;
+  --nav-active: #1a2744;
+
+  --ink: #f1f4f9;
+  --text: #d3dae4;
+  --muted: #a2adbd;
+  --faint: #8f9bac;
+
+  --line: #2a323f;
+  --line-2: #222a36;
+  --field: #3a4453;
+  --field-hover: #566275;
+  --btn-border: #37414f;
+
+  --bg: #0f131a;
+  --card: #171c25;
+  --card-2: #1c222d;
+  --kv-bg: #1c222d;
+  --pop: #1d242f;
+  --head-bg: #1b212b;
+  --row-hover: #1b212c;
+  --row-selected: #17233f;
+  --hover: #232b37;
+  --track: #10151c;
+  --thumb: #2a3340;
+  --topbar-bg: rgb(23 28 37 / 0.92);
+  --overlay: rgb(3 6 10 / 0.66);
+  --veil: rgb(15 19 26 / 0.72);
+
+  --green: #62d394;
+  --green-bg: #13301f;
+  --green-dot: #35b870;
+  --yellow: #e8c25a;
+  --yellow-bg: #33290d;
+  --star: #f0b92d;
+  --red: #ff8d8d;
+  --red-bg: #3a1a1d;
+  --red-line: #6b2f33;
+  --red-solid: #c93131;
+  --red-solid-hover: #d94343;
+  --blue: #6fbdf5;
+  --blue-bg: #11293d;
+  --orange: #f3aa66;
+  --orange-bg: #36230f;
+  --purple: #b99dff;
+  --purple-bg: #281f43;
+  --gray: #b4bfcd;
+  --gray-bg: #262e3a;
+  --solid-green: #1c7a44;
+
+  --chart-track: #29313d;
+
+  --sh-btn: none;
+  --sh-bar: 0 6px 20px rgb(0 0 0 / 0.45);
+  --sh-pop: 0 0 0 1px rgb(255 255 255 / 0.06), 0 14px 36px rgb(0 0 0 / 0.5);
+  --sh-stick: -8px 0 12px -10px rgb(0 0 0 / 0.8);
+  --ring-color: rgb(130 166 255 / 0.34);
+  --ring-red: 0 0 0 3px rgb(255 141 141 / 0.26);
 }

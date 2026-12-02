@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Inbox, SearchX, UsersRound } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, Inbox, Lock, SearchX, UsersRound } from 'lucide-react'
 import { teamPostApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import {
   Badge,
   Button,
   Card,
   DataTable,
+  Drawer,
   EmptyHero,
   EntityCell,
   ErrorState,
   FilterBar,
+  KeyValueGrid,
   PageHeader,
   Pagination,
   ResultCount,
@@ -25,7 +28,7 @@ import { formatDate, formatDateTime, formatNumber } from '@/utils/format'
 import { RoleChips, TeamPostCell, TeamPostStatusBadge } from './teamPostBits'
 import { slotLabel } from './teamPostLabels'
 import { TeamPostRowMenu } from './TeamPostRowMenu'
-import { useTeamPostActions } from './useTeamPostActions'
+import { type TeamPostActions, useTeamPostActions } from './useTeamPostActions'
 
 const TABS: { key: string; label: string; status: TeamPostStatus | '' }[] = [
   { key: 'all', label: 'Tất cả', status: '' },
@@ -61,6 +64,7 @@ export function TeamPostsPage() {
     placeholderData: keepPreviousData,
   })
   const { actions, dialogs } = useTeamPostActions()
+  const [viewing, setViewing] = useState<AdminTeamPost | null>(null)
 
   const rows = posts.data?.items ?? []
   const total = posts.data?.total ?? 0
@@ -192,6 +196,7 @@ export function TeamPostsPage() {
               rows={rows}
               rowKey={(p) => p.id}
               loading={posts.isFetching}
+              onRowClick={setViewing}
               isRowDimmed={(p) => p.status === 'hidden'}
             />
             {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />}
@@ -199,7 +204,75 @@ export function TeamPostsPage() {
         )}
       </Card>
 
+      {viewing && (
+        <TeamPostDrawer
+          item={viewing}
+          onClose={() => setViewing(null)}
+          // Đóng drawer rồi mới làm: hộp xác nhận không chồng lên
+          run={(fn) => {
+            setViewing(null)
+            fn()
+          }}
+          actions={actions}
+        />
+      )}
       {dialogs}
     </>
+  )
+}
+
+function TeamPostDrawer({ item, onClose, run, actions }: { item: AdminTeamPost; onClose(): void; run(fn: () => void): void; actions: TeamPostActions }) {
+  return (
+    <Drawer
+      open
+      size="lg"
+      title={item.title}
+      subtitle={<TeamPostStatusBadge status={item.status} />}
+      onClose={onClose}
+      footerLeft={<HistoryButton entityType="team_post" entityId={item.id} label={item.title} />}
+      footer={
+        item.status === 'hidden' ? (
+          <Button variant="primary" icon={Eye} onClick={() => run(() => actions.unhide(item))}>
+            Hiện lại
+          </Button>
+        ) : (
+          <>
+            <Button icon={ExternalLink} onClick={() => actions.openOnWeb(item)}>
+              Xem trên web
+            </Button>
+            {item.status === 'open' && (
+              <Button icon={Lock} onClick={() => run(() => actions.close(item))}>
+                Đóng tin
+              </Button>
+            )}
+            <Button variant="danger-outline" icon={EyeOff} onClick={() => run(() => actions.askHide(item))}>
+              Ẩn tin
+            </Button>
+          </>
+        )
+      }
+    >
+      <KeyValueGrid
+        columns={2}
+        items={[
+          { label: 'Chủ tin', value: item.owner.fullName },
+          { label: 'Email', value: <a href={`mailto:${item.ownerEmail}`}>{item.ownerEmail}</a> },
+          { label: 'Trường', value: item.owner.school ?? '-' },
+          { label: 'Level', value: `Lv ${item.owner.level}` },
+          { label: 'Cuộc thi', value: item.competition?.name ?? 'Luyện case' },
+          ...(item.competition ? [{ label: 'Hạn đăng ký', value: formatDateTime(item.competition.registrationDeadline) }] : []),
+          { label: 'Thành viên', value: `${formatNumber(item.memberCount)}/${formatNumber(item.teamSize)}` },
+          { label: 'Vai trò cần', value: <RoleChips roles={item.rolesNeeded} /> },
+          { label: 'Lịch họp', value: item.slots.map(slotLabel).join(', ') || '-' },
+          { label: 'Đăng lúc', value: formatDateTime(item.createdAt) },
+        ]}
+      />
+      <div className="mt16">
+        <div className="form-card-title">Mô tả</div>
+        <p className="proposal-note" style={{ whiteSpace: 'pre-wrap' }}>
+          {item.description || item.excerpt || '-'}
+        </p>
+      </div>
+    </Drawer>
   )
 }

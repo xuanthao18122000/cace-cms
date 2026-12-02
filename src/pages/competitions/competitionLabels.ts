@@ -62,6 +62,7 @@ export const AUDIENCE_LABEL: Record<CompetitionAudience, string> = {
   university: 'Sinh viên đại học',
   highschool: 'Học sinh THPT',
   all: 'Tất cả học sinh, sinh viên',
+  other: 'Khác',
 }
 export const FORMAT_LABEL: Record<CompetitionFormat, string> = { online: 'Online', offline: 'Offline', hybrid: 'Hybrid' }
 export const PARTICIPATION_LABEL: Record<CompetitionParticipation, string> = { individual: 'Cá nhân', team: 'Nhóm', both: 'Cá nhân hoặc nhóm' }
@@ -71,6 +72,7 @@ export const SCALE_LABEL: Record<CompetitionScale, string> = {
   north: 'Miền Bắc',
   central: 'Miền Trung',
   national: 'Toàn quốc',
+  other: 'Khác',
 }
 const opts = <K extends string>(m: Record<K, string>) => [{ value: '', label: 'Chưa chọn' }, ...(Object.keys(m) as K[]).map((k) => ({ value: k, label: m[k] }))]
 export const AUDIENCE_OPTIONS = opts(AUDIENCE_LABEL)

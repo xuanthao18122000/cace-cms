@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { roleApi, taxonomyApi } from '@/api'
+import { planApi, roleApi, taxonomyApi } from '@/api'
 import { queryKeys } from '@/lib/queryClient'
 import type { TaxonomyType } from '@/types'
 
@@ -11,4 +11,14 @@ export function useRolesQuery(enabled = true) {
 /** Danh mục case theo loại (gồm cả mục đang ẩn), dùng cho trang danh mục, bộ lọc và ô chọn */
 export function useTaxonomiesQuery(type: TaxonomyType) {
   return useQuery({ queryKey: queryKeys.taxonomyList(type), queryFn: () => taxonomyApi.list(type) })
+}
+
+/** Mọi gói dịch vụ (cả gói đang tắt), dùng cho trang gói và ô chọn gói khi cấp Premium */
+export function usePlansQuery(enabled = true) {
+  return useQuery({ queryKey: queryKeys.plans, queryFn: () => planApi.list(), enabled })
+}
+
+/** Danh mục quyền gán cho gói (ít khi đổi) */
+export function usePlanPermissionsQuery() {
+  return useQuery({ queryKey: queryKeys.planPermissions, queryFn: () => planApi.permissions(), staleTime: 5 * 60_000 })
 }

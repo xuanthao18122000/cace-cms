@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
 import { errorMessage, roleApi } from '@/api'
+import { HistoryButton } from '@/components/history/HistoryButton'
 import { Drawer, Field, FormCard, InfoBox, Input, Textarea } from '@/components/ui'
 import { useToast } from '@/contexts/toast'
 import { applyServerErrors } from '@/lib/forms'
@@ -76,6 +77,7 @@ function RoleForm({ role, onClose, onSaved }: Props) {
         mutation.mutate(v)
       })}
       submitLabel={isEdit ? 'Lưu thay đổi' : 'Tạo vai trò'}
+      footerLeft={isEdit && <HistoryButton entityType="role" entityId={role.id} label={role.name} />}
       busy={mutation.isPending}
     >
       <FormCard title="Thông tin vai trò">

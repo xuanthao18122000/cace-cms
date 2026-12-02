@@ -9,10 +9,12 @@ interface Props {
   value: string | null
   onChange(url: string | null): void
   disabled?: boolean
+  /** Cuộc thi hiện ảnh vuông 1:1 trên web; case 16:9 */
+  square?: boolean
 }
 
-/** Ảnh bìa case: tải lên /api/uploads/image, xem trước tỉ lệ 16:9 */
-export function CoverUpload({ value, onChange, disabled }: Props) {
+/** Ảnh bìa: tải lên /api/uploads/image, xem trước tỉ lệ 16:9 (hoặc 1:1 khi `square`) */
+export function CoverUpload({ value, onChange, disabled, square }: Props) {
   const toast = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   const upload = useMutation({
@@ -32,7 +34,7 @@ export function CoverUpload({ value, onChange, disabled }: Props) {
   return (
     <div className="cover-upload">
       {value ? (
-        <div className="cover-preview">
+        <div className="cover-preview" style={square ? { aspectRatio: '1 / 1' } : undefined}>
           <img src={value} alt="Ảnh bìa" />
           {upload.isPending && (
             <span className="uploading">
@@ -44,7 +46,7 @@ export function CoverUpload({ value, onChange, disabled }: Props) {
         <button type="button" className="upload-drop" onClick={open} disabled={disabled || upload.isPending}>
           {upload.isPending ? <Spinner small /> : <Icon icon={ImagePlus} />}
           <span>{upload.isPending ? 'Đang tải ảnh lên…' : 'Chọn ảnh bìa'}</span>
-          <small>JPG, PNG, WEBP hoặc GIF, tối đa 5 MB. Nên dùng tỉ lệ 16:9.</small>
+          <small>JPG, PNG, WEBP hoặc GIF, tối đa 5 MB. Nên dùng tỉ lệ {square ? '1:1' : '16:9'}.</small>
         </button>
       )}
       {value && (

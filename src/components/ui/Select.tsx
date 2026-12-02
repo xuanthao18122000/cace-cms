@@ -1,9 +1,10 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { useDismiss } from '@/hooks/useDismiss'
 import { normalizeText } from '@/utils/text'
 import { Icon } from './Icon'
+import { usePanelPlacement } from './usePanelPlacement'
 
 export interface SelectOption {
   value: string
@@ -50,6 +51,8 @@ export function Select({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const listId = useId()
 
   const allOptions = useMemo(
@@ -69,6 +72,12 @@ export function Select({
     setQuery('')
   }
   useDismiss(rootRef, open, close)
+  usePanelPlacement(open, rootRef, panelRef)
+
+  // Di chuyển bằng phím: kéo lựa chọn đang sáng vào tầm nhìn
+  useEffect(() => {
+    if (open) panelRef.current?.querySelector('.select-option.active')?.scrollIntoView({ block: 'nearest' })
+  }, [open, active])
 
   const openPanel = () => {
     if (disabled) return
@@ -80,6 +89,7 @@ export function Select({
     if (opt.disabled) return
     onChange(opt.value)
     close()
+    triggerRef.current?.focus()
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -105,6 +115,7 @@ export function Select({
       // Chỉ đóng danh sách: chặn không cho Esc nổi lên document đóng luôn Drawer / Dialog chứa Select
       e.stopPropagation()
       close()
+      triggerRef.current?.focus()
     }
   }
 
@@ -115,12 +126,14 @@ export function Select({
       onKeyDown={onKeyDown}
     >
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         className={clsx('select-trigger', variant === 'field' && 'input', invalid && 'invalid')}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && !showSearch ? `${listId}-${active}` : undefined}
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => (open ? close() : openPanel())}
@@ -140,7 +153,7 @@ export function Select({
       </button>
 
       {open && (
-        <div className="select-panel">
+        <div ref={panelRef} className="select-panel">
           {showSearch && (
             <div className="select-search">
               <Icon icon={Search} />
@@ -153,6 +166,8 @@ export function Select({
                   setActive(0)
                 }}
                 aria-label="Tìm trong danh sách"
+                aria-controls={listId}
+                aria-activedescendant={`${listId}-${active}`}
               />
             </div>
           )}
@@ -163,11 +178,11 @@ export function Select({
               return (
                 <div
                   key={opt.value || '__all'}
+                  id={`${listId}-${i}`}
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={opt.disabled || undefined}
                   className={clsx('select-option', isSelected && 'selected', i === active && 'active')}
-                  style={opt.disabled ? { opacity: 0.5, cursor: 'default' } : undefined}
                   onMouseEnter={() => setActive(i)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(opt)}

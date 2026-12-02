@@ -1,0 +1,361 @@
+/* Chu kỳ giá, cấu hình thanh toán, đơn hàng. Chỉ dùng token trong tokens.css. */
+
+.price-editor {
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.price-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.price-row {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+}
+
+.price-row.off {
+  background: var(--kv-bg);
+}
+
+.price-row-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.price-row-index {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-full);
+  background: var(--primary-50);
+  color: var(--primary-700);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.price-row-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.price-row-tools {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: 84px minmax(120px, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+}
+
+.price-grid .field,
+.price-texts .field {
+  margin-bottom: 0;
+}
+
+.price-texts {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+.price-computed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 24px;
+  font-size: var(--fs-md);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-computed b {
+  color: var(--ink);
+}
+
+.price-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.price-options .switch-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.price-options .link-btn {
+  margin-left: auto;
+}
+
+.price-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.price-default input,
+.policy-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.price-default.disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.price-caret {
+  transition: transform 0.15s;
+}
+
+.price-caret.open {
+  transform: rotate(180deg);
+}
+
+.price-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-quick-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Danh sách gói: mọi chu kỳ đang bật */
+.price-lines {
+  display: grid;
+  gap: 3px;
+}
+
+.price-lines > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.price-lines del {
+  color: var(--faint);
+  font-size: var(--fs-sm);
+}
+
+/* Cấu hình thanh toán */
+.policy-options {
+  display: grid;
+  gap: 10px;
+}
+
+.policy-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.policy-option:hover {
+  border-color: var(--primary-200);
+}
+
+.policy-option.active {
+  border-color: var(--primary-500);
+  background: var(--primary-50);
+}
+
+.policy-option:focus-within {
+  box-shadow: var(--ring);
+}
+
+.policy-option input {
+  margin-top: 2px;
+}
+
+.policy-option b {
+  display: block;
+  color: var(--ink);
+}
+
+.policy-option p {
+  margin: 4px 0 0;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.policy-example {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--kv-bg);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.policy-option.active .policy-example {
+  background: var(--card);
+}
+
+.billing-switches {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.env-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.env-list dt {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.env-list dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.env-note {
+  margin: 14px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* Đơn hàng */
+.order-amounts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-amounts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.order-amounts dt {
+  color: var(--muted);
+}
+
+.order-amounts dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.order-amounts .total {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-2);
+  font-weight: 600;
+}
+
+.order-amounts .credit dd {
+  color: var(--green);
+}
+
+.order-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .price-row {
+    padding: 12px;
+  }
+
+  .price-grid {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .price-grid .field:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .price-options .link-btn {
+    margin-left: 0;
+  }
+}
+
+/* ---------- SePay ---------- */
+
+.sepay-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 12px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.sepay-url {
+  display: block;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--kv-bg);
+  overflow-wrap: anywhere;
+}
+
+.sepay-warn {
+  display: block;
+  margin-top: 6px;
+  color: var(--red);
+}

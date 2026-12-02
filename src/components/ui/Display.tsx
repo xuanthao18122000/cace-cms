@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { initials } from '@/utils/format'
 import { Icon, type IconType } from './Icon'
 import type { Tone } from './tone'
+import { useTooltip, type TooltipSide } from './useTooltip'
 
 /* ---------- Badge ---------- */
 
@@ -154,11 +155,13 @@ export function Skeleton({ width, height = 14, round, style }: { width?: number 
 
 /* ---------- Tooltip chữ khi rê chuột ---------- */
 
-export function Tooltip({ text, children, block }: { text?: string | null; children: ReactNode; block?: boolean }) {
+export function Tooltip({ text, children, block, side }: { text?: string | null; children: ReactNode; block?: boolean; side?: TooltipSide }) {
+  const tip = useTooltip(text, side)
   if (!text) return <>{children}</>
   return (
-    <span className={clsx('tip', block && 'block')} data-tip={text}>
+    <span className={clsx('tip', block && 'block')} {...tip.props}>
       {children}
+      {tip.node}
     </span>
   )
 }

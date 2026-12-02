@@ -2,11 +2,11 @@ type Cell = string | number | null | undefined
 
 /**
  * Một ô CSV: bọc ngoặc kép khi cần, nhân đôi ngoặc kép bên trong.
- * Giá trị bắt đầu bằng = + - @ (hoặc tab / CR) được thêm `'` để Excel không chạy như công thức.
+ * Giá trị bắt đầu bằng = + - @ (kể cả sau khoảng trắng, hoặc tab / xuống dòng) được thêm `'` để Excel không chạy như công thức.
  */
 function cell(value: Cell): string {
   let s = value == null ? '' : String(value)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+  if (/^(\s*[=+\-@]|[\t\r\n])/.test(s)) s = `'${s}`
   return /[",\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s
 }
 

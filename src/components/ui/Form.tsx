@@ -84,7 +84,7 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'suffix'>) {
   const [show, setShow] = useState(false)
   return (
     <span className="input-wrap">
-      <Input {...props} type={show ? 'text' : 'password'} style={{ paddingRight: 46 }} />
+      <Input {...props} type={show ? 'text' : 'password'} className={clsx('has-action', props.className)} />
       <IconButton
         className="input-action"
         plain
@@ -94,6 +94,42 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'suffix'>) {
       />
     </span>
   )
+}
+
+interface CheckProps {
+  checked: boolean
+  onChange(checked: boolean): void
+  /** Chữ bên phải; bỏ trống thì phải có aria-label */
+  label?: ReactNode
+  description?: ReactNode
+  disabled?: boolean
+  id?: string
+  'aria-label'?: string
+}
+
+function CheckControl({ type, name, checked, onChange, label, description, disabled, id, 'aria-label': ariaLabel }: CheckProps & { type: 'checkbox' | 'radio'; name?: string }) {
+  const input = (
+    <input type={type} id={id} name={name} aria-label={ariaLabel} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  )
+  if (!label) return input
+  return (
+    <label className={clsx('check-row', disabled && 'disabled')}>
+      {input}
+      <span>
+        {label}
+        {description && <small>{description}</small>}
+      </span>
+    </label>
+  )
+}
+
+export function Checkbox(props: CheckProps) {
+  return <CheckControl type="checkbox" {...props} />
+}
+
+/** Nút tròn: các nút cùng nhóm dùng chung `name` để chuyển bằng phím mũi tên */
+export function Radio(props: CheckProps & { name: string }) {
+  return <CheckControl type="radio" {...props} />
 }
 
 /** Ô tích có khung, dùng cho lựa chọn bật/tắt trong form */

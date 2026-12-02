@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
         <Field label="Email" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" autoFocus placeholder="ban@cace.vn" invalid={Boolean(errors.email)} {...register('email')} />
         </Field>
-        <Button variant="primary" type="submit" block icon={Send} loading={mutation.isPending} className="auth-submit">
+        <Button variant="primary" type="submit" block size="lg" icon={Send} loading={mutation.isPending} className="auth-submit">
           Gửi liên kết
         </Button>
       </form>
